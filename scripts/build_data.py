@@ -234,7 +234,7 @@ def run_logs(run: dict) -> dict:
     }
 
 
-def opus_logs(o: dict) -> dict:
+def opus_logs(o: dict) -> dict | None:
     """An Opus 5.5 rollout's condensed log: its tool calls (first 80), from the task's redacted SFT trajectory file
     (efe-rl-traj/1, decrypted and redacted on the lab host, then redacted again with sirua_redact on d16)."""
     calls = []
@@ -244,12 +244,20 @@ def opus_logs(o: dict) -> dict:
     except Exception as e:
         print(f"opus rollout {o.get('run')}: trajectory {p} unreadable ({type(e).__name__}): no log, so no rollout", file=sys.stderr)
         return None
-    for m in rec.get('messages') or []:
-        for c in m.get('tool_calls') or []:
+    msgs = rec.get('messages') if isinstance(rec, dict) else None
+    for m in msgs if isinstance(msgs, list) else []:
+        tcs = m.get('tool_calls') if isinstance(m, dict) else None
+        for c in tcs if isinstance(tcs, list) else []:
             f = c.get('function') if isinstance(c, dict) else None
-            if isinstance(f, dict) and len(calls) < 80:
-                calls.append(f"[{len(calls)}] {f.get('name')} {f.get('arguments')}")   # cut to 300 only after redaction
+            if isinstance(f, dict):
+                # one line per call (newlines escaped); cut to 300 characters only after redaction (redact_rollouts.py)
+                calls.append(f"[{len(calls)}] {f.get('name')} {str(f.get('arguments'))}".replace('\r', '\\r').replace('\n', '\\n'))
+            if len(calls) >= 80:
+                break
+        if len(calls) >= 80:
+            break
     if not calls:
+        print(f"opus rollout {o.get('run')}: no tool call in {p}: no log, so no rollout", file=sys.stderr)
         return None
     return {'agent': 'claude-code', 'origin': f"opus-run:{o['run']}", 'model': None,
             'reward': {'success': 1 if o.get('verdict') == 'success' else 0},

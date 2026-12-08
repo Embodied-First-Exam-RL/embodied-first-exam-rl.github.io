@@ -76,7 +76,7 @@ def main() -> None:
     base_runs = set(base.get('runs', [])) if base else set()
     kept_base = kept_opus = 0
     opus = json.loads(Path(a.opus_runs).read_text()) if a.opus_runs and Path(a.opus_runs).is_file() else None
-    if opus is not None and not (isinstance(opus, dict) and isinstance(opus.get('runs'), list)
+    if opus is not None and not (isinstance(opus, dict) and isinstance(opus.get('approved'), bool) and isinstance(opus.get('runs'), list)
                                  and all(isinstance(r, str) for r in opus['runs'])):
         raise SystemExit(f'{a.opus_runs}: expected {{"approved": true|false, "runs": ["<run>", ...]}}')
     opus_runs = set(opus['runs']) if opus and opus.get('approved') is True else set()
@@ -140,7 +140,7 @@ def main() -> None:
                     changed = True
                 orr = d.get('opus_rollout_run')
                 if orr is not None and not (t.get('opus_rollout') and opus_run_ok(orr)
-                                            and orr['origin'] == f"opus-run:{t['opus_rollout']['run']}"):
+                                            and orr.get('origin') == f"opus-run:{t['opus_rollout'].get('run')}"):
                     d['opus_rollout_run'] = None
                     changed = True
                 if t.get('opus_rollout') and not d.get('opus_rollout_run'):   # no matching log: the video goes too
@@ -152,6 +152,10 @@ def main() -> None:
                         json.dump(d, f, separators=(',', ':'))
                     if not d.get('run') and not d.get('rollout_run') and not d.get('opus_rollout_run'):
                         t['has_log'] = False
+            if t.get('opus_rollout') and not (det and det.exists()):   # no detail, so no log: the video goes too
+                t['opus_rollout'] = None
+                kept_opus -= 1
+                dropped_model += 1
             for k in ('media', 'rollout', 'opus_rollout', 'base_demo'):
                 m = t.get(k)
                 if isinstance(m, dict):

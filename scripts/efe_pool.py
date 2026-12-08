@@ -29,7 +29,7 @@ def main() -> None:
     tasks: dict[str, dict] = {}
     oracles = sorted((x for x in json.loads(Path(a.inventory).read_text())
                       if x.get('valid') and x.get('harness') == 'oracle' and x.get('verdict') == 'success' and x.get('video_url')),
-                     key=lambda x: (str(x.get('trial_finished') or ''), str(x.get('run') or ''), x['key']), reverse=True)
+                     key=lambda x: (str(x.get('trial_finished') or ''), str(x.get('run') or ''), str(x.get('key') or '')), reverse=True)
     for x in oracles:
         tasks.setdefault(x['task'], {}).setdefault('oracle', {'url': x['video_url'], 'poster_url': x.get('poster_url'),
                                                               'run': x['run'], 'verdict': 'success'})
@@ -40,11 +40,13 @@ def main() -> None:
             continue
         for r in json.loads(m.read_text())['tasks']:
             v = r.get('video') or {}
+            f = r.get('file')
+            traj = (store / f).resolve() if isinstance(f, str) and f else None
             if (r.get('source_kind') == 'opus55' and str(r.get('run', '')).startswith('claude_code-opus_5_5') and v.get('url')
-                    and r.get('file') and (store / r['file']).is_file()):
+                    and traj and traj.is_relative_to(store.resolve()) and traj.is_file()):
                 tasks.setdefault(r['task_v1'], {})['opus'] = {
                     'url': v['url'], 'poster_url': v.get('poster_url'), 'run': r['run'], 'verdict': r.get('verdict'),
-                    'model': r.get('model'), 'effort': r.get('effort'), 'traj': str(store / r['file'])}
+                    'model': r.get('model'), 'effort': r.get('effort'), 'traj': str(traj)}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps({'note': 'EFE-pool videos per task for the EFE-RL site (scripts/efe_pool.py); kept outside the repo',
                                        'tasks': tasks}, indent=0))
