@@ -3,6 +3,10 @@
 
 1. Drops every task that needs RT cores (Isaac Sim / OmniGibson RTX rendering): the RTX-only EFE core benchmarks.
    Their MuJoCo 4 ports and CPU-render variants stay. Rule: every task on the site must run without RT cores.
+   Exception (optional): --h100-verified FILE, one task name per line ('#' comments allowed), lists RTX-only tasks verified to
+   run on an H100 (no RT cores, start hashes matching). Those are kept and marked `h100: true` (the pages badge them: runs on
+   H100, harness deviation: the RTX-only GPU list is overridden), and their suite gets `h100: <count>` in site.json.
+   A missing FILE changes nothing.
 2. Drops model rollouts (output of our own deployed model): the `run` / `rollout_run` logs whose agent is a model,
    and their videos. Only oracle / probe / no-op runs and initial-state videos remain.
 3. Deletes media files no longer referenced, rewrites data/media.json and the per-bench lists in site.json.
@@ -24,6 +28,16 @@ SAFE_AGENTS = {'oracle', 'probe', 'nop', 'noop'}
 SAFE_MEDIA_KINDS = {'oracle', 'oracle-twin', 'initial', 'probe', 'efe-demo', 'efe-demo-base'}
 
 
+def read_allowlist(path) -> set:
+    if not path:
+        return set()
+    p = Path(path)
+    if not p.is_file():
+        print(f'h100 allowlist {path} not found: no RTX-only task is kept')
+        return set()
+    return {ln.split('#', 1)[0].strip() for ln in p.read_text().splitlines()} - {''}
+
+
 def needs_rtx(t: dict) -> bool:
     base = (t.get('subset') or '').split(':')[0]
     if base in NON_RTX_SUBSETS:
@@ -43,9 +57,11 @@ def unsafe_media(m) -> bool:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', default='.')
+    ap.add_argument('--h100-verified', default='', help='optional file: RTX-only task names verified on H100, kept and badged')
     a = ap.parse_args()
     root = Path(a.root)
-    dropped_rtx, dropped_model = 0, 0
+    h100 = read_allowlist(a.h100_verified)
+    dropped_rtx, dropped_model, kept_h100 = 0, 0, 0
     kept_media = set()
     for sp in ('train', 'dev', 'test'):
         p = root / f'data/tasks-{sp}.json'
@@ -53,7 +69,11 @@ def main() -> None:
         out = []
         for t in tasks:
             det = root / t['detail'] if t.get('detail') else None
-            if needs_rtx(t):
+            t.pop('h100', None)
+            if needs_rtx(t) and (t['id'] in h100 or t.get('name') in h100):
+                t['h100'] = True
+                kept_h100 += 1
+            elif needs_rtx(t):
                 dropped_rtx += 1
                 if det and det.exists():
                     det.unlink()
@@ -122,12 +142,18 @@ def main() -> None:
                 kinds[k] = kinds.get(k, 0) + 1
             e['kinds'] = kinds
             e['subsets'] = sorted({t['subset_label'] for t in bt})
+            n_h100 = sum(1 for t in bt if t.get('h100'))
+            if n_h100:
+                e['h100'] = n_h100
+            else:
+                e.pop('h100', None)
             new.append(e)
         spl['suites'] = new
+    site['public_filtered'] = True   # covers.py / hf_media.py refuse data that has not been through this script
     if isinstance(site.get('registry'), dict):
         site['registry']['tasks_public'] = sum(s['tasks'] for s in site.get('splits', []))
     sj.write_text(json.dumps(site, separators=(',', ':')))
-    print(f'dropped RTX tasks: {dropped_rtx}; model rollouts removed: {dropped_model}; media files removed: {removed}')
+    print(f'dropped RTX tasks: {dropped_rtx}; kept as H100-verified: {kept_h100}; model rollouts removed: {dropped_model}; media files removed: {removed}')
 
 
 if __name__ == '__main__':

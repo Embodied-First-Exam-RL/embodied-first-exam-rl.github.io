@@ -35,7 +35,7 @@ from pathlib import Path
 
 SPLITS = [('train', 'Train', 'train'), ('val', 'Dev', 'dev'), ('test', 'Test', 'test')]
 SPLIT_NOTE = {
-    'train': 'What RL, SFT and the task builder may learn from. Videos are oracle runs where one exists; else a labelled model rollout.',
+    'train': 'What RL, SFT and the task builder may learn from. Videos are oracle runs where one is on record, else the initial state.',
     'val': 'Held out for checkpoint and arm selection (aggregate scores only). Shown here: the task and its oracle or initial-state video; no model results.',
     'test': 'Held out, reported once at the end: EFE core tasks that run without RT cores, CPU-render variants and MuJoCo 4 ports of the RTX-only ones (RTX-only originals are not shown). Shown here: the task and its oracle, validation-probe or initial-state video; no model results.',
 }

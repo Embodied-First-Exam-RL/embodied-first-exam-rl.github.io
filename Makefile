@@ -12,7 +12,7 @@ PORT     ?= 8871
 PY       ?= nice -n 10 python3 -I
 
 .DEFAULT_GOAL := help
-.PHONY: help refs index data media serve size public
+.PHONY: help refs index data media serve size public covers hf-stage hf-upload pages
 
 help: ## List the targets
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-7s %s\n", $$1, $$2}'
@@ -41,5 +41,30 @@ serve: ## Preview at http://127.0.0.1:$(PORT)/
 size: ## What git would carry: count and size of media/ and data/
 	@du -sh --apparent-size media data 2>/dev/null; find media -type f | wc -l
 
-public: ## Make the built site public-safe in place: drop RT-core tasks and model rollouts (run after data + media)
-	$(PY) scripts/public_filter.py --root .
+H100     ?= $(ROOT)/sirua/eval/efe/splits/h100_verified.txt   # optional: RTX-only tasks verified on H100 (kept, badged)
+HF_REPO  ?= Embodied-First-Exam-RL/efe-rl-site-media
+HF_STAGE ?= $(CACHE)/hf_stage
+HF_BIN   ?= hf   # the hf CLI on the upload host
+UPLOAD_HOST ?=   # the host that uploads (its own HF login); set on the command line
+UPLOAD_DIR  ?=   # the staging folder on that host
+
+public: ## Make the built site public-safe in place (no RT-core-only tasks, no model rollouts), then covers, HF staging, page stubs
+	$(PY) scripts/public_filter.py --root . $(if $(wildcard $(H100)),--h100-verified $(H100),)
+	$(PY) scripts/covers.py --root .
+	$(PY) scripts/hf_media.py --root . --stage $(HF_STAGE) --repo $(HF_REPO)
+	$(PY) scripts/pages.py --root .
+
+covers: ## One cover per split and suite from the public media -> media/covers/, data/covers.json (run after public)
+	$(PY) scripts/covers.py --root .
+
+hf-stage: ## Stage the public media for the HF dataset (metadata stripped) and write data/hf_media.json
+	$(PY) scripts/hf_media.py --root . --stage $(HF_STAGE) --repo $(HF_REPO)
+
+hf-upload: ## Upload the staged media to the public HF dataset from UPLOAD_HOST:UPLOAD_DIR (its own HF login; run the sensitive scan first)
+	test -n "$(strip $(UPLOAD_HOST))" && test -n "$(strip $(UPLOAD_DIR))"
+	test -f "$(HF_STAGE)/README.md" && test -d "$(HF_STAGE)/site"   # never mirror an empty stage (it would empty the dataset)
+	rsync -a --delete --exclude .sources.json "$(HF_STAGE)/" "$(strip $(UPLOAD_HOST)):$(strip $(UPLOAD_DIR))/"
+	ssh "$(strip $(UPLOAD_HOST))" 'cd "$(strip $(UPLOAD_DIR))" && $(HF_BIN) upload "$(HF_REPO)" . . --repo-type dataset --delete "site/**"'
+
+pages: ## The per-suite page stubs suite/<split>-<bench>/index.html
+	$(PY) scripts/pages.py --root .

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Suites · EFE-RL Splits</title>
+<meta name="description" content="Every suite of the EFE-RL train, dev and test splits.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%230f141a'/%3E%3Crect x='8.8' y='22.6' width='10.4' height='3' rx='1.5' fill='%23f4f6f9'/%3E%3Crect x='12.1' y='10' width='3.8' height='12' fill='%23f4f6f9'/%3E%3Cpath d='M14 10L9.2 14.8' stroke='%23f4f6f9' stroke-width='3.5'/%3E%3Ccircle cx='14' cy='21.4' r='2.8' fill='%23f4f6f9'/%3E%3Ccircle cx='14' cy='10' r='2.8' fill='%234fc1d4'/%3E%3Cpath d='M18.6 18.6L20.9 20.9L25.2 15.8' stroke='%23ff7b4f' stroke-width='2.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/exam.css">
+<link rel="stylesheet" href="../assets/rl.css">
+<script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('rl-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script type="module" src="../assets/rl.js"></script>
+</head>
+<body data-page="suites">
+<div id="nav"></div>
+<main>
+  <header class="page-head">
+    <p class="kicker">EFE-RL · Suites</p>
+    <h1>Suites</h1>
+    <p class="lede" id="home-lede">The suites of the EFE-RL train, dev and test splits.</p>
+    <a class="post-pill" href="https://www.embodied-first-exam.ai/"><span class="hn-tag">Unofficial</span><span class="pp-q">Not the official Embodied First Exam site. Task content only, no model scores.</span><span class="arr">→</span></a>
+    <p class="rl-note" id="proto" hidden>Prototype build: only some tasks per split are shown.</p>
+  </header>
+  <section class="section tight">
+    <div class="filters chips" id="chips"></div>
+    <div id="suites"></div>
+  </section>
+  <section class="section band" id="about">
+    <div class="sec-head"><div class="sec-title"><h2>About the splits</h2></div></div>
+    <div class="rl-prose">
+      <p><b>Train</b> is what RL, SFT and the task builder may learn from. <b>Dev</b> (the registry's <code>val</code>) is held out for checkpoint and arm selection on aggregate scores only. <b>Test</b> is held out and reported once: the EFE core tasks that run without RT cores, CPU-render variants and MuJoCo 4 ports of the RTX-only ones. Train and dev are decontaminated against every EFE core task and split by whole groups of base tasks.</p>
+      <p>A suite here is one benchmark within one split, so a benchmark in several splits has one suite per split, each marked with its split. A suite's cover is a frame of its best video in that split (an oracle run first, then a validation probe, then the initial scene).</p>
+      <p>Each task's video, best first: an <b>oracle</b> run (the reference solution, replayed in the task's simulator); the oracle run of its mode twin; a validation <b>probe</b> (scripted test motions, not a solution); the <b>initial scene</b> (a no-op run). Run logs (verifier verdict and output, oracle output, sim API calls) are shown where an oracle run is on record. No model rollouts or scores are shown.</p>
+      <p>Videos are short web copies (H.264, at most 480p and 20 s; longer runs are sped up and say so), served from a public Hugging Face dataset. The data is regenerated from the signed split registry by <code>scripts/</code> in this repository.</p>
+    </div>
+  </section>
+</main>
+<div id="footer"></div>
+</body>
+</html>

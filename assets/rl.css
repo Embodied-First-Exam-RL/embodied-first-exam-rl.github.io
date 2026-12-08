@@ -1,34 +1,91 @@
-/* EFE-RL splits: a few additions on top of exam.css (the official EFE site's stylesheet, reused for its look). */
-.rl-tag { margin-left: 10px; padding: 3px 7px; border-radius: 999px; border: 1px solid var(--line-2); font: 500 10.5px/1 var(--mono); color: var(--ink-3); letter-spacing: 0; }
-.rl-banner { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; border: 1px dashed var(--line-2); font-size: 13.5px; color: var(--ink-2); }
-.split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
-.split-card { border: 1px solid var(--line); text-decoration: none; color: inherit; }
-.split-card h4 { font-size: 24px; }
-.rl-suites .suite-card { border: 1px solid var(--line); cursor: pointer; text-align: left; font: inherit; color: inherit; padding: 0; }
-.rl-suites .suite-card h4 { font-size: 17px; }
-.rl-suites .suite-card .body { padding: 12px 14px 14px; }
-.rl-suites { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; gap: 14px !important; }
-.task-card .media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; }
-.task-card.playing .media video { opacity: 1; }
-.task-card .placeholder-art { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); }
-.kind-mark { position: absolute; z-index: 2; right: 8px; top: 8px; padding: 3px 6px; border-radius: 4px; background: rgba(20, 22, 25, .65); color: #f8f8f6; font: 500 9.5px/1 var(--mono); }
-.kind-mark.k-model { background: #b42318; font-weight: 700; }
-.kind-mark.k-none { background: rgba(120, 120, 120, .6); }
-.t-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; }
-.t-meta .pill { font-size: 10.5px; padding: 2px 6px; }
-.pill.k-model, .k-model-h { color: #b42318; }
-.rl-vlabel { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-3); }
-.rl-vlabel.k-model { color: #b42318; }
-.rl-novideo { margin-top: 18px; padding: 30px; text-align: center; border: 1px dashed var(--line-2); border-radius: 6px; color: var(--ink-3); }
-.rl-pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; padding: 10px 12px; border-radius: 8px; background: var(--code-bg, var(--bg-2)); font: 12px/1.5 var(--mono); }
-.rl-instr { max-height: 560px; }
-.rl-desc { font-size: 13px; color: var(--ink-2); }
+/* EFE-RL splits: a few additions on top of assets/exam.css (the Embodied First Exam site's stylesheet, which this site is
+   built on): breadcrumbs, split badges, the task page (the EFE task drawer's anatomy as a page), the H100 badge, logs. */
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; font: 500 12px/1.4 var(--mono); color: var(--ink-3); }
+.crumbs a { color: var(--ink-2); text-decoration: none; } .crumbs a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.crumbs .sep { color: var(--line-2); }
+.crumbs [aria-current] { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46ch; }
+
+/* split badges: on a suite card (top right, the EFE "EFE Original" tag's place), on the suite and task heads */
+.split-tag.sp-train i, .split-tag.sp-dev i, .split-tag.sp-test i { display: none; }
+.split-tag::before, .split-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sp, var(--ink-3)); }
+.sp-train { --sp: #2f9e5a; } .sp-dev { --sp: #d38b1f; } .sp-test { --sp: #3b6fd8; }
+.split-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--surface, var(--bg)); color: var(--ink); font: 600 10.5px/1.2 var(--mono); letter-spacing: .04em; text-transform: none; vertical-align: middle; }
+.name-tag.port i { color: var(--std); }
+.name-tag.h100 i, .core-mark.h100::before { color: inherit; }
+.core-mark.h100 { background: #3b6fd8; }
+.core-mark.h100::before { content: "◆"; }
+.task-card .media .core-mark.h100 { position: absolute; z-index: 2; right: 8px; top: 8px; }
+
+.sg-note { margin: -6px 0 18px; max-width: 820px; font-size: 14.5px; line-height: 1.55; color: var(--ink-2); }
+.sg-head a { color: inherit; text-decoration: none; }
+.suite-group { scroll-margin-top: 90px; }
+.rl-note { margin: 14px 0 0; padding: 10px 14px; max-width: 820px; border-radius: 10px; border: 1px dashed var(--line-2); font-size: 13.5px; color: var(--ink-2); }
+.rl-prose { max-width: 820px; color: var(--ink-2); font-size: 15.5px; line-height: 1.65; }
+.rl-prose p { margin: 0 0 14px; }
+
+/* the suite page's task tiles: EFE's tiles, with the instruction's first line and the mode under the title */
+.task-card { text-decoration: none; color: inherit; }
+.task-card .body .t-sentence { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.t-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.t-pills .pill { font-size: 10px; padding: 2px 7px; }
+.pill.log { border-color: color-mix(in srgb, #2f9e5a 50%, transparent); color: #2f7d4a; }
+[data-theme="dark"] .pill.log { color: #6fcf8f; }
+.task-card .media .watch-mark.k-probe { background: #b7791f; } .task-card .media .watch-mark.k-initial { background: #5a636e; }
+.rl-search { flex: 1 1 260px; min-width: 200px; max-width: 380px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--surface, var(--bg)); color: var(--ink); font: 14px var(--sans); }
+.rl-search:focus { outline: 2px solid var(--std); outline-offset: 1px; }
+
+/* the task page: the EFE task drawer's content, on its own page */
+.task-page { max-width: 820px; margin: 0 auto; padding: clamp(110px, 12vw, 140px) var(--gutter) 40px; }
+.task-page .drawer-top { margin-bottom: 6px; }
+.task-page .drawer-top .label { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 500 12px/1.4 var(--mono); color: var(--ink-3); }
+.task-page h2 { margin: 6px 0 0; font: 800 clamp(30px, 4.4vw, 46px)/1.02 var(--display); letter-spacing: -.03em; }
+.task-page .sentence { margin: 12px 0 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+.task-page .media { position: relative; margin-top: 18px; background: #000; border-radius: 8px; overflow: hidden; }
+.task-page .media video, .task-page .media img { display: block; width: 100%; max-height: 480px; object-fit: contain; background: #000; }
+.task-page .media .note { position: absolute; left: 10px; top: 10px; padding: 4px 8px; border-radius: 5px; background: rgba(20, 22, 25, .7); color: #f8f8f6; font: 500 10.5px/1.2 var(--mono); }
+.task-page .media.novideo { aspect-ratio: 16 / 7; background: var(--bg-2); }
+.task-page h3 { margin: 30px 0 10px; font: 600 19px/1.2 var(--display); }
+.task-page h3 small { font: 400 12.5px var(--sans); color: var(--ink-3); }
+.vlabel { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-3); }
+.task-steps { margin-top: 34px; gap: 8px; }
+.rl-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 520px; overflow: auto; padding: 12px 14px; border-radius: 8px; background: var(--bg-2); font: 12px/1.55 var(--mono); }
+.rl-details { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.rl-details summary { cursor: pointer; padding: 9px 12px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+.rl-details[open] summary { border-bottom: 1px solid var(--line); }
+.rl-details > :not(summary) { margin: 10px 12px; }
 .rl-scroll { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 .rl-ep { border-collapse: collapse; font: 11.5px/1.4 var(--mono); width: 100%; }
-.rl-ep th, .rl-ep td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.rl-ep th { position: sticky; top: 0; background: var(--surface, var(--bg)); }
-.drawer details { margin-top: 10px; }
-.drawer details summary { cursor: pointer; font-size: 13.5px; color: var(--ink-2); }
+.rl-ep th, .rl-ep td { padding: 4px 7px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.rl-ep th { position: sticky; top: 0; background: var(--bg); }
+.facts-table td { overflow-wrap: anywhere; }
 .dim { color: var(--ink-3); }
 .mono { font-family: var(--mono); }
-.v-ok { color: #157f3b; } .v-bad { color: #b42318; }
+@media (max-width: 640px) { .crumbs [aria-current] { max-width: 28ch; } .task-page { padding-top: 96px; } }
+
+/* visual review round 1 (Neon): separation of light scenes, even tiles, contrast, the toolbar, the mobile bar and head */
+.suite-card .media, .task-card .media { border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.task-card { display: flex; flex-direction: column; }
+.task-card .body { display: flex; flex-direction: column; flex: 1; }
+.task-card .body .t-pills { margin-top: auto; padding-top: 8px; }
+.task-card .placeholder-art { opacity: .75; }
+.task-card .placeholder-art span:empty { display: none; }
+.placeholder-art small { color: var(--ink-2); }
+.facts-table th { color: var(--ink-2); }
+.crumbs { color: var(--ink-2); }
+.task-card .media .watch-mark.k-probe { background: #8a5300; }
+.name-tag { color: #8a4700; }
+[data-theme="dark"] .name-tag { color: #f2b37a; }
+.suite-hero { padding-bottom: clamp(36px, 5vw, 56px); }
+.rl-search { max-width: 260px; }
+.suite-tfilters .tf-note { margin-left: auto; }
+.vlabel a { white-space: nowrap; }
+.task-page { max-width: 880px; }
+.task-page h1.task-title { margin: 6px 0 0; font: 800 clamp(30px, 4.4vw, 46px)/1.02 var(--display); letter-spacing: -.03em; }
+@media (max-width: 760px) {
+  .nav .menu-btn { margin-left: auto; }
+  .page-head .lede { font-size: 16px; line-height: 1.5; }
+  .post-pill { border-radius: 14px; align-items: flex-start; }
+  .suite-tfilters .tf-note { margin-left: 0; width: 100%; }
+}
