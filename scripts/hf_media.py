@@ -79,9 +79,10 @@ tags:
 
 The short web videos and posters shown on the EFE-RL splits website, <{url}>: one per task of the public train / dev / test
 splits, and one cover per suite and split. They show oracle runs (the reference solution, replayed in the task's
-simulator), validation probes or the initial scene of each task. No model rollouts.
+simulator), validation probes or the initial scene of each task, and, where one is on record, one rollout of the
+untrained base model (`<task>.base.mp4`): an attempt, not a reference solution. No trained checkpoint's rollouts.
 
-Layout: `site/<split>/<suite>/<task>.mp4|.jpg`, `site/covers/<split>/<suite>.jpg`. Videos are H.264, at most 480p and 20 s
+Layout: `site/<split>/<suite>/<task>.mp4|.jpg` (`<task>.base.mp4|.jpg`: the base-model rollout), `site/covers/<split>/<suite>.jpg`. Videos are H.264, at most 480p and 20 s
 (longer runs are sped up). The website links each task to its files here.
 
 Not the official Embodied First Exam; that is <https://www.embodied-first-exam.ai/>.
@@ -108,18 +109,29 @@ def main() -> None:
             raise SystemExit(f'refusing to stage outside {stage_site}: {rel}')
         return d
     out = {'repo': a.repo, 'base': f'https://huggingface.co/datasets/{a.repo}/resolve/main/',
-           'tree': f'https://huggingface.co/datasets/{a.repo}/tree/main/', 'tasks': {}, 'covers': {}}
+           'tree': f'https://huggingface.co/datasets/{a.repo}/tree/main/', 'tasks': {}, 'covers': {}, 'rollouts': {}}
     keep = set()
     for sp in ('train', 'dev', 'test'):
         out['tasks'][sp] = {}
         for t in json.loads((root / f'data/tasks-{sp}.json').read_text()):
-            if t.get('rollout') or (isinstance(t.get('media'), dict) and (t['media'].get('model') or t['media'].get('kind') not in SAFE_KINDS)):
+            ro = t.get('rollout')
+            if (ro and not (isinstance(ro, dict) and ro.get('base') is True and not ro.get('model'))) or \
+                    (isinstance(t.get('media'), dict) and (t['media'].get('model') or t['media'].get('kind') not in SAFE_KINDS)):
                 raise SystemExit(f'{t["id"]}: a model rollout or unknown video kind in data/tasks-{sp}.json: run make public first')
             m = t.get('media')
-            if not isinstance(m, dict):
-                continue
             if not (SLUG.match(t['bench']) and SLUG.match(t['id'])):
                 raise SystemExit(f'not usable as a path: {t["bench"]}/{t["id"]}')
+            if isinstance(ro, dict):                       # the approved base-model rollout: <task>.base.mp4 / .jpg
+                rv, rp = media_file(root, ro.get('video')), media_file(root, ro.get('poster'))
+                if rv and rp:
+                    ent = out['rollouts'].setdefault(sp, {})[t['id']] = {}
+                    for src, ext, key in ((rv, '.base.mp4', 'video'), (rp, '.base.jpg', 'poster')):
+                        rel = f"site/{sp}/{t['bench']}/{t['id']}{ext}"
+                        clean_copy(src, target(rel), done, rel)
+                        keep.add(rel)
+                        ent[key] = f'{urllib.parse.quote(rel)}?v={vhash(stage / rel)}'
+            if not isinstance(m, dict):
+                continue
             v, p = media_file(root, m.get('video')), media_file(root, m.get('poster'))
             if not v or not p:
                 continue

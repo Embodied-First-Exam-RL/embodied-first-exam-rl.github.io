@@ -101,3 +101,11 @@
 .t-pills { gap: 3px; }
 .task-page .rl-pre { font-size: 11.5px; line-height: 1.5; }
 .facts-table th { width: 170px; }
+
+/* the base-model rollout: a separate, labelled block after the reference video */
+.rl-rollout { margin-top: 30px; padding: 16px 18px 18px; border: 1px dashed color-mix(in srgb, var(--priv) 60%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--priv) 5%, transparent); }
+.rl-rollout h3 { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rl-rollout-label { margin: 0; font: 700 11.5px/1.5 var(--mono); letter-spacing: .03em; color: #8a3a12; }
+[data-theme="dark"] .rl-rollout-label { color: #f2a37a; }
+.pill.base { border-color: color-mix(in srgb, var(--priv) 55%, transparent); color: #8a3a12; }
+.pill.fail { border-color: color-mix(in srgb, #b42318 50%, transparent); color: #b42318; }

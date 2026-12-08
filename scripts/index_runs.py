@@ -6,7 +6,9 @@ What is indexed (and what is not):
     For a task that is NOT in the train split, only oracle and nop trials are kept; any other trial is counted and dropped
     unread beyond its agent name (no reward, no path), so no model result on dev/test ever reaches the site.
   * Model-eval run trees (--model-roots, e.g. efe_runs/): only trials whose task (from the jobs/<task>/ path) is in the
-    train split are opened at all.
+    train split are opened at all, except for approved base-model runs (--base-runs FILE): a run listed there whose
+    run_config.json pins exactly the file's base weights and revision with no checkpoint override (no manifest) has its
+    trials of every split indexed, marked base=True and origin base-run:<run>. Fail closed: anything else is not base.
   * Port validation dirs (efe_ports/*/_validation/<task>/oracle*/, efe_ports/robodojo/validation/<name>/oracle.mp4).
 
 Usage: scripts/index_runs.py --registry REG --roots DIR... --model-roots DIR... --out FILE
@@ -66,8 +68,22 @@ def main() -> None:
     ap.add_argument('--model-roots', nargs='*', default=[])
     ap.add_argument('--port-roots', nargs='*', default=[])
     ap.add_argument('--gen-roots', nargs='*', default=[], help='runs made for the site by scripts/gen/ (<root>/<task>/<probe>/run.json)')
+    ap.add_argument('--base-runs', default='', help='approved base-model runs (JSON: weights, revision, agent, runs)')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
+    base = json.load(open(a.base_runs)) if a.base_runs and os.path.isfile(a.base_runs) else None
+
+    def is_base(run: Path) -> bool:
+        if not base or run.name not in base.get('runs', []):
+            return False
+        try:
+            m = json.load(open(run / 'run_config.json'))['pinned']['model']
+        except Exception:
+            return False
+        ok = m.get('weights') == base['weights'] and m.get('revision') == base['revision'] and not m.get('manifest_sha256')
+        if not ok:
+            print(f'not base (pinned model differs): {run.name}')
+        return ok
     reg = json.load(open(a.registry))['tasks']
     rows, dropped = [], collections.Counter()
 
@@ -94,16 +110,24 @@ def main() -> None:
             jobs = run / 'jobs'
             if not jobs.is_dir():
                 continue
+            b = is_base(run)
             for tdir in jobs.iterdir():
-                if reg.get(tdir.name, {}).get('split') != 'train':
+                split = reg.get(tdir.name, {}).get('split')
+                if split != 'train' and not (b and split in ('val', 'test')):
                     continue
                 for p in tdir.glob('*/*/result.json'):
+                    if any(x in str(p) for x in SKIP_DIRS) or p.parent.parent.name.startswith('_'):
+                        continue                          # voided / superseded attempts are not runs
                     try:
                         r = json.load(open(p))
                     except Exception:
                         continue
                     if isinstance(r, dict) and 'agent_info' in r:
-                        rows.append(trial_row(str(p.parent), r, 'train', f'model-run:{run.name}'))
+                        if b and (r.get('agent_info') or {}).get('name') != base.get('agent'):
+                            continue
+                        row = trial_row(str(p.parent), r, split, f'{"base-run" if b else "model-run"}:{run.name}')
+                        row['base'] = b
+                        rows.append(row)
 
     # port validation (not harbor trials)
     for root in a.port_roots:

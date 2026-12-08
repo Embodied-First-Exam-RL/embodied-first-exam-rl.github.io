@@ -25,12 +25,13 @@ index: ## Index the existing oracle / no-op / (train-only) model runs into $(CAC
 	$(PY) scripts/index_runs.py --registry $(REGISTRY) \
 	  --roots $(ROOT)/efe_ports $(ROOT)/efe_train $(ROOT)/efe_train_work $(ROOT)/efe_train_ports_work $(ROOT)/taskbuilder_data \
 	          $(ROOT)/efe_variants $(ROOT)/robo_rsi $(ROOT)/efe_baseline/smoke $(ROOT)/efe_baseline/v2_validation $(CACHE)/gen/harbor \
-	  --model-roots $(ROOT)/efe_runs $(ROOT)/efe_baseline --port-roots $(ROOT)/efe_ports --gen-roots $(CACHE)/gen/tb --out $(CACHE)/runs_index.json
+	  --model-roots $(ROOT)/efe_runs $(ROOT)/efe_baseline --port-roots $(ROOT)/efe_ports --gen-roots $(CACHE)/gen/tb \
+	  $(if $(wildcard $(BASE_RUNS)),--base-runs $(BASE_RUNS),) --out $(CACHE)/runs_index.json
 
 data: ## Write data/ (LIMIT=10: the prototype) and build/media_plan.json
 	rm -rf data/detail
 	$(PY) scripts/build_data.py --registry $(REGISTRY) --efe $(EFE) --suites $(RSI)/suites $(ROOT)/sirua/eval/efe/splits $(ROOT)/efe_train/suites \
-	  --runs $(CACHE)/runs_index.json --efe-site $(EFE_SITE) --train-rollouts --limit $(LIMIT) $(if $(filter 1,$(DEMOS)),--efe-demos,) --out .
+	  --runs $(CACHE)/runs_index.json --efe-site $(EFE_SITE) --base-rollouts --limit $(LIMIT) $(if $(filter 1,$(DEMOS)),--efe-demos,) --out .
 
 media: ## Make the web videos and posters the plan names (ffmpeg under nice, JOBS<=2)
 	$(PY) scripts/media.py --jobs $(JOBS) --cache $(CACHE)/src
@@ -41,6 +42,11 @@ serve: ## Preview at http://127.0.0.1:$(PORT)/
 size: ## What git would carry: count and size of media/ and data/
 	@du -sh --apparent-size media data 2>/dev/null; find media -type f | wc -l
 
+REDACTOR ?= $(ROOT)/sirua/tools/redact/sirua_redact.py        # the sirua redaction wrapper (tools/redact on sirua main)
+SCAN_PATTERNS ?= $(CACHE)/site_scan_patterns.txt   # the pre-push scan's regex, kept outside the repo
+REDACT_PATTERNS ?= $(ROOT)/sirua/tools/redact/meta_patterns.json
+EFE_REDACT ?= /tmp/esi_peek/scripts/efe_redact.py           # EFE's redactor (efe-sync-index), loaded as untrusted code
+BASE_RUNS ?= $(CACHE)/base_runs.json   # optional, kept outside the repo: approved base-model runs (see scripts/index_runs.py)
 H100     ?= $(ROOT)/sirua/eval/efe/splits/h100_verified.txt   # optional: RTX-only tasks verified on H100 (kept, badged)
 HF_REPO  ?= Embodied-First-Exam-RL/efe-rl-site-media
 HF_STAGE ?= $(CACHE)/hf_stage
@@ -49,7 +55,8 @@ UPLOAD_HOST ?=   # the host that uploads (its own HF login); set on the command 
 UPLOAD_DIR  ?=   # the staging folder on that host
 
 public: ## Make the built site public-safe in place (no RT-core-only tasks, no model rollouts), then covers, HF staging, page stubs
-	$(PY) scripts/public_filter.py --root . $(if $(wildcard $(H100)),--h100-verified $(H100),)
+	$(PY) scripts/public_filter.py --root . $(if $(wildcard $(H100)),--h100-verified $(H100),) $(if $(wildcard $(BASE_RUNS)),--base-runs $(BASE_RUNS),)
+	$(PY) scripts/redact_rollouts.py --root . --redactor $(REDACTOR) --efe-redact $(EFE_REDACT) --patterns $(REDACT_PATTERNS) --scan-patterns $(SCAN_PATTERNS) --work $(CACHE)/redact
 	$(PY) scripts/covers.py --root .
 	$(PY) scripts/hf_media.py --root . --stage $(HF_STAGE) --repo $(HF_REPO)
 	$(PY) scripts/pages.py --root .

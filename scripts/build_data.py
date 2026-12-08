@@ -13,9 +13,10 @@ Video and log choice, per task, best first:
   3. an oracle run of the task's mode twin (privileged <-> standard, same frozen instance)          kind=oracle-twin
   4. a no-op run (the initial scene, nothing moves)                                                kind=initial
   5. the EFE official demo of the EFE task this one was made from (another seed)                  kind=efe-demo-base
-  6. TRAIN ONLY: a model rollout from an eval run, labelled as such                               kind=model
-  With --train-rollouts a train task also gets one labelled model rollout (video + log) beside its primary video.
-Dev (val) and test never get kind=model. --limit N keeps N tasks per split (the prototype).
+  6. never: a model run as the task's own video (the primary video is always oracle / probe / initial / demo)
+  With --base-rollouts a task of any split also gets one labelled BASE-MODEL rollout (video + log) beside its primary
+  video, from the approved base runs only (runs_index rows with base=True, see scripts/index_runs.py --base-runs).
+  No other model run is ever used. scripts/public_filter.py checks the same allowlist again. --limit N keeps N tasks per split (the prototype).
 
 Usage: scripts/build_data.py --registry REG --efe ROOT --suites DIR --runs INDEX --efe-site DIR [--limit N] [--out .]
 """
@@ -270,7 +271,8 @@ def main() -> None:
     ap.add_argument('--efe-site', default=None, help='a checkout of the EFE site (its data/tasks.json: official demos)')
     ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--efe-demos', action='store_true', help='use the EFE official demos (HF MLL-Lab/embodied-exam-data) as a video source')
-    ap.add_argument('--train-rollouts', action='store_true', help='also show one labelled model rollout per train task')
+    ap.add_argument('--base-rollouts', action='store_true', help='also show one labelled base-model rollout per task (approved base runs only)')
+    ap.add_argument('--train-rollouts', action='store_true', help=argparse.SUPPRESS)   # old name, same as --base-rollouts
     ap.add_argument('--out', default='.')
     a = ap.parse_args()
 
@@ -347,20 +349,15 @@ def main() -> None:
             bd = demos.find(bench, base.rstrip('/').rsplit('/', 1)[-1]) if base else (demos.find(bench, prov['base_task']) if prov.get('base_task') else None)
             if a.efe_demos and bd and bd.get('media', {}).get('video'):
                 media = {'kind': 'efe-demo-base', 'url': bd['media']['video'], 'base': f"{bd['suite']}/{bd['id']}"}
-        model_runs = [x for x in mine if x['agent'] not in ('oracle', 'nop', 'probe')] if sp == 'train' else []
-        rollout = pick_run(model_runs, tuple({x['agent'] for x in model_runs})) if model_runs else None
-        if media is None and rollout:
-            media, logrun = {'kind': 'model', 'src': os.path.join(rollout['dir'], rollout['video']), 'model': rollout.get('model')}, rollout
-            rollout = None
+        base_runs = [x for x in runs_by_task.get(name, []) if x.get('base') is True and str(x.get('origin', '')).startswith('base-run:')]
+        rollout = pick_run(base_runs, tuple({x['agent'] for x in base_runs})) if base_runs and (a.base_rollouts or a.train_rollouts) else None
         if logrun is None:                                 # a demo video, but the logs can still come from an oracle run
             logrun = pick_run(mine, ('oracle',))
-        if sp != 'train':
-            assert not media or media['kind'] != 'model', name
-            assert not logrun or logrun['agent'] in ('oracle', 'nop', 'probe'), name
+        assert not media or media['kind'] != 'model', name
+        assert not logrun or logrun['agent'] in ('oracle', 'nop', 'probe'), name
 
         # media file names: by the source's hash, so twins sharing one demo share one file
-        for m in (media, rollout_media := ({'kind': 'model', 'src': os.path.join(rollout['dir'], rollout['video']), 'model': rollout.get('model')}
-                                           if rollout and a.train_rollouts else None)):
+        for m in (media, rollout_media := ({'kind': 'base-rollout', 'src': os.path.join(rollout['dir'], rollout['video'])} if rollout else None)):
             if m:
                 key = m.get('src') or m.get('url')
                 h = hashlib.sha1(key.encode()).hexdigest()[:12]
@@ -391,7 +388,8 @@ def main() -> None:
             'lists': sorted(set(lists.get(name, []))),
             'media': ({'video': media['file'], 'poster': media['poster'], 'kind': media['kind'], 'label': KIND_LABEL[media['kind']], 'model': media.get('model'),
                        'verdict': verdict(logrun) if media['kind'] in ('oracle', 'oracle-twin') and logrun else None} if media else None),
-            'rollout': ({'video': rollout_media['file'], 'poster': rollout_media['poster'], 'model': rollout_media.get('model'), 'label': KIND_LABEL['model']} if rollout_media else None),
+            'rollout': ({'video': rollout_media['file'], 'poster': rollout_media['poster'], 'base': True, 'run': rollout['origin'].split(':', 1)[1],
+                         'verdict': 'success' if rollout.get('success') in (1, 1.0, True) else 'fail'} if rollout_media else None),
             'base_demo': media.get('base') if media else None,
             'has_log': bool(logrun), 'detail': detail_rel,
         })

@@ -22,7 +22,7 @@
     <p class="kicker">EFE-RL · Suites</p>
     <h1>Suites</h1>
     <p class="lede" id="home-lede">The suites of the EFE-RL train, dev and test splits.</p>
-    <a class="post-pill" href="https://www.embodied-first-exam.ai/"><span class="hn-tag">Unofficial</span><span class="pp-q">Not the official Embodied First Exam site. Task content only, no model scores.</span><span class="arr">→</span></a>
+    <a class="post-pill" href="https://www.embodied-first-exam.ai/"><span class="hn-tag">Unofficial</span><span class="pp-q">Not the official Embodied First Exam site. No scores; base-model rollouts are labelled.</span><span class="arr">→</span></a>
     <p class="rl-note" id="proto" hidden>Prototype build: only some tasks per split are shown.</p>
   </header>
   <section class="section tight">
@@ -34,7 +34,7 @@
     <div class="rl-prose">
       <p><b>Train</b> is what RL, SFT and the task builder may learn from. <b>Dev</b> (the registry's <code>val</code>) is held out for checkpoint and arm selection on aggregate scores only. <b>Test</b> is held out and reported once: the EFE core tasks that run without RT cores, CPU-render variants and MuJoCo 4 ports of the RTX-only ones. Train and dev are decontaminated against every EFE core task and split by whole groups of base tasks.</p>
       <p>A suite here is one benchmark within one split, so a benchmark in several splits has one suite per split, each marked with its split. A suite's cover is a frame of its best video in that split (an oracle run first, then a validation probe, then the initial scene).</p>
-      <p>Each task's video, best first: an <b>oracle</b> run (the reference solution, replayed in the task's simulator); the oracle run of its mode twin; a validation <b>probe</b> (scripted test motions, not a solution); the <b>initial scene</b> (a no-op run). Run logs (verifier verdict and output, oracle output, sim API calls) are shown where an oracle run is on record. No model rollouts or scores are shown.</p>
+      <p>Each task's video, best first: an <b>oracle</b> run (the reference solution, replayed in the task's simulator); the oracle run of its mode twin; a validation <b>probe</b> (scripted test motions, not a solution); the <b>initial scene</b> (a no-op run). Run logs (verifier verdict and output, oracle output, sim API calls) are shown where an oracle run is on record. A task may also show one rollout of the <b>untrained base model</b> (an attempt, not a reference solution), clearly labelled, with its verdict and redacted logs. No results of any trained checkpoint and no scores are shown.</p>
       <p>Videos are short web copies (H.264, at most 480p and 20 s; longer runs are sped up and say so), served from a public Hugging Face dataset. The data is regenerated from the signed split registry by <code>scripts/</code> in this repository.</p>
     </div>
   </section>

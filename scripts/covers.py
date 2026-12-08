@@ -120,7 +120,7 @@ def main() -> None:
         tasks = json.loads((root / f'data/tasks-{sp}.json').read_text())
         if not json.loads((root / 'data/site.json').read_text()).get('public_filtered'):
             raise SystemExit('data/ has not been through scripts/public_filter.py (make public)')
-        if any(t.get('rollout') or (t.get('media') or {}).get('model') or (t.get('media') and (t['media'] or {}).get('kind') not in RANK) for t in tasks):
+        if any((t.get('rollout') and t['rollout'].get('base') is not True) or (t.get('media') or {}).get('model') or (t.get('media') and (t['media'] or {}).get('kind') not in RANK) for t in tasks):
             raise SystemExit(f'data/tasks-{sp}.json still has model rollouts: run scripts/public_filter.py first (make public)')
         by_b: dict[str, list] = {}
         for t in tasks:

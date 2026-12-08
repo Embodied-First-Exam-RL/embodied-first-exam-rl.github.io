@@ -53,6 +53,7 @@ const SPLITS = [['train', 'Train'], ['dev', 'Dev'], ['test', 'Test']];
 const KIND = { oracle: 'oracle', 'oracle-twin': 'twin oracle', probe: 'probe', initial: 'initial scene', 'efe-demo': 'EFE demo', 'efe-demo-base': 'base demo' };
 const MODES = ['standard', 'privileged', 'realtime'];
 const MK = { privileged: 'p', standard: 's', realtime: 's' };
+const BASE_LABEL = 'BASE MODEL ROLLOUT — untrained Qwen3.8-Flash-Next via Claude Code; an attempt, not a reference solution';
 const H100_NOTE = 'Runs on H100 (no RT cores). Harness deviation: the RTX-only GPU list is overridden.';
 
 /* --------------------------------------------------------------------------------------------- media (Hugging Face) */
@@ -64,6 +65,12 @@ function mediaOf(sp, t) {
   if (!m || !KIND[m.kind] || m.model || !m.video || !m.poster) return null;   // defence in depth behind public_filter.py: never a model rollout
   const h = HF?.tasks?.[sp]?.[t.id];
   return { ...m, videoUrl: h ? HF.base + h.video : url(m.video), posterUrl: h ? HF.base + h.poster : url(m.poster) };
+}
+/** A task's base-model rollout (approved base runs only, kept by public_filter.py and redacted), on the HF dataset. */
+function rolloutOf(sp, t) {
+  const r = t?.rollout, h = HF?.rollouts?.[sp]?.[t?.id];
+  if (!r || r.base !== true || r.model || !h) return null;
+  return { verdict: r.verdict === 'success' ? 'success' : 'fail', videoUrl: HF.base + h.video, posterUrl: HF.base + h.poster };
 }
 function coverOf(cov, sp, b) {
   const c = cov.covers?.[sp]?.[b];
@@ -225,9 +232,9 @@ function notFound(what, back) {
 /* --------------------------------------------------------------------------------------------- suites (also the home page) */
 
 const GROUP_NOTE = {
-  train: 'What RL, SFT and the task builder may learn from. Videos are oracle runs (the reference solution) where one is on record, else the initial scene. No model rollouts are shown.',
-  dev: 'Held out (the split registry’s <code>val</code>) for checkpoint and arm selection on aggregate scores only. Oracle, validation-probe or initial-state videos only; no model results.',
-  test: 'Held out and reported once. Only tasks that run without RT cores{H100}. Oracle, validation-probe or initial-state videos only; no model results.',
+  train: 'What RL, SFT and the task builder may learn from. Videos are oracle runs (the reference solution) where one is on record, else the initial scene; a task may also show one labelled rollout of the untrained base model.',
+  dev: 'Held out (the split registry’s <code>val</code>) for checkpoint and arm selection on aggregate scores only. Oracle, validation-probe or initial-state videos, and where on record one labelled rollout of the untrained base model; no results of any trained checkpoint.',
+  test: 'Held out and reported once. Only tasks that run without RT cores{H100}. Oracle, validation-probe or initial-state videos, and where on record one labelled rollout of the untrained base model; no results of any trained checkpoint.',
 };
 
 function suitesPage(site, cov) {
@@ -344,7 +351,7 @@ function taskGrid(site, sp, tasks) {
     return `<a class="task-card" href="${esc(taskUrl(sp.id, t))}">
       <div class="media">${m ? `${img(m.posterUrl, benchCode(site, t.bench))}<video muted loop playsinline preload="none" data-src="${esc(m.videoUrl)}" aria-hidden="true"></video><span class="watch-mark k-${esc(m.kind)}">▶ ${esc(KIND[m.kind])}</span>` : placeholder('', 'no video yet')}${codeMark(site, t.bench)}${t.h100 ? '<span class="core-mark h100" title="' + esc(H100_NOTE) + '">H100</span>' : ''}</div>
       <div class="body"><h4 title="${esc(t.title)}">${esc(shortTitle(t.title))}</h4><p class="t-sentence">${esc(t.sentence)}</p>
-        <div class="t-pills">${modePill(t.mode)}${t.has_log ? '<span class="pill log">log</span>' : ''}${t.variant_of ? '<span class="pill dash">variant</span>' : ''}</div></div></a>`;
+        <div class="t-pills">${modePill(t.mode)}${t.has_log ? '<span class="pill log">log</span>' : ''}${rolloutOf(sp.id, t) ? `<span class="pill base" title="${esc(BASE_LABEL)}">base: ${rolloutOf(sp.id, t).verdict}</span>` : ''}${t.variant_of ? '<span class="pill dash">variant</span>' : ''}</div></div></a>`;
   };
   function draw() {
     const hits = tasks.filter(match);
@@ -403,6 +410,11 @@ async function taskPage(site) {
     ${m ? `<div class="media"><video src="${esc(m.videoUrl)}" poster="${esc(m.posterUrl)}" controls muted loop${STILL ? '' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, t.bench))}"></video></div>
       <p class="vlabel"><b>${esc(KIND[m.kind])}</b>${m.verdict ? ` · verifier: <b>${esc(m.verdict)}</b>` : ''}${esc(sped)} · ${esc(m.label)}${info.src_s && info.x > 1.05 ? ` (${Number(info.src_s)} s shown in ${Number(info.s)} s)` : ''}.${HF?.tree ? ` <a class="link" href="${esc(hfFolder(SPLIT, t.bench))}" target="_blank" rel="noopener">View on Hugging Face ↗</a>` : ''}</p>`
       : `<div class="media novideo">${placeholder(benchCode(site, t.bench), 'no video for this task yet')}</div>`}
+    ${(() => { const ro = rolloutOf(SPLIT, t); return ro ? `<section class="rl-rollout" aria-label="Base model rollout">
+      <h3>Base model rollout <span class="pill ${ro.verdict === 'success' ? 'log' : 'fail'}">verifier: ${ro.verdict}</span></h3>
+      <p class="rl-rollout-label">${esc(BASE_LABEL)}</p>
+      <div class="media"><video src="${esc(ro.videoUrl)}" poster="${esc(ro.posterUrl)}" controls muted loop playsinline preload="none" data-ph="${esc(benchCode(site, t.bench))}"></video></div>
+      <p class="vlabel">The base model's attempt in this task, as the verifier graded it (${ro.verdict}). Its logs are below, redacted.</p></section>` : ''; })()}
     <h3>About the task</h3><table class="facts-table"><tbody>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>
     <div id="detail"><p class="watch-run wait"><span class="spin" aria-hidden="true"></span>Loading the instruction and logs…</p></div>
     <div class="link-list task-steps">${step(prev, 'prev')}<a class="btn small primary" href="${esc(suiteUrl(SPLIT, t.bench))}">All ${int(siblings.length)} tasks of ${esc(benchName(site, t.bench))} <span class="arr">→</span></a>${step(next, 'next')}</div>
@@ -412,10 +424,22 @@ async function taskPage(site) {
     $('#detail').innerHTML = `<h3>Instruction <small>(instruction.md, as the agent reads it)</small></h3><pre class="rl-pre">${esc(d.instruction)}</pre>
       ${d.description ? `<details class="rl-details"><summary>task.toml description</summary><p>${esc(d.description)}</p></details>` : ''}
       ${runBlock(d.run)}
+      ${rolloutOf(SPLIT, t) && d.rollout_run ? rolloutBlock(d.rollout_run) : ''}
       <details class="rl-details"><summary>Provenance (split registry)</summary><pre class="rl-pre">${esc(JSON.stringify(d.provenance, null, 1))}</pre></details>`;
   } catch (e) {
     $('#detail').innerHTML = `<p class="watch-run wait">The details could not be loaded (${esc(e.message)}).</p>`;
   }
+}
+
+/** The base-model rollout's logs (redacted by scripts/redact_rollouts.py): the verdict, the verifier's output, the agent's tool calls. */
+function rolloutBlock(run) {
+  if (!run || run.agent !== 'claude-code' || !String(run.origin || '').startsWith('base-run:') || run.redacted !== true) return '';
+  const rw = run.reward || {};
+  const keys = REWARD_KEYS.filter((k) => k in rw);
+  return `<h3>Base model rollout logs <small>(redacted; an attempt, not a reference solution)</small></h3>
+    ${keys.length ? `<table class="facts-table"><tbody>${keys.map((k) => `<tr><th>${esc(k)}</th><td class="mono">${esc(JSON.stringify(rw[k]))}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${run.verifier_stdout ? `<details class="rl-details"><summary>Verifier output</summary><pre class="rl-pre">${esc(run.verifier_stdout)}</pre></details>` : ''}
+    ${run.agent_stdout ? `<details class="rl-details"><summary>The agent's tool calls (first steps)</summary><pre class="rl-pre">${esc(run.agent_stdout)}</pre></details>` : ''}`;
 }
 
 const REWARD_KEYS = ['success', 'live_success', 'final_reward', 'reward', 'control_steps', 'calls', 'elapsed_s', 'ended_by', 'reason', 'graded_by_live', 'infra_error', 'sim_error'];

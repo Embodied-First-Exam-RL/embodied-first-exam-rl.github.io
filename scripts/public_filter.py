@@ -9,6 +9,10 @@
    A missing FILE changes nothing.
 2. Drops model rollouts (output of our own deployed model): the `run` / `rollout_run` logs whose agent is a model,
    and their videos. Only oracle / probe / no-op runs and initial-state videos remain.
+   Exception (optional): --base-runs FILE (JSON, kept outside the repo: weights, revision, agent, runs) names the approved
+   BASE-model runs. A task's `rollout` (and its detail's `rollout_run`) is kept only if it comes from one of those runs
+   (rollout.base is true, rollout.run is listed; rollout_run.origin is base-run:<listed run> and its agent is the file's
+   agent). Every other model run is removed, as before. Without the file no rollout is kept.
 3. Deletes media files no longer referenced, rewrites data/media.json and the per-bench lists in site.json.
 
 Idempotent. Prints what it removed.
@@ -58,10 +62,21 @@ def unsafe_media(m) -> bool:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', default='.')
+    ap.add_argument('--base-runs', default='', help='optional JSON: the approved base-model runs whose rollouts may stay')
     ap.add_argument('--h100-verified', default='', help='optional file: RTX-only task names verified on H100, kept and badged')
     a = ap.parse_args()
     root = Path(a.root)
     h100 = read_allowlist(a.h100_verified)
+    base = json.loads(Path(a.base_runs).read_text()) if a.base_runs and Path(a.base_runs).is_file() else None
+    base_runs = set(base.get('runs', [])) if base else set()
+    kept_base = 0
+
+    def base_rollout_ok(m) -> bool:
+        return isinstance(m, dict) and m.get('base') is True and m.get('run') in base_runs and not m.get('model') and bool(m.get('video'))
+
+    def base_run_ok(run) -> bool:
+        return (isinstance(run, dict) and base is not None and run.get('agent') == base.get('agent')
+                and str(run.get('origin', '')).startswith('base-run:') and run['origin'].split(':', 1)[1] in base_runs)
     dropped_rtx, dropped_model, kept_h100 = 0, 0, 0
     kept_media = set()
     for sp in ('train', 'dev', 'test'):
@@ -79,19 +94,26 @@ def main() -> None:
                 if det and det.exists():
                     det.unlink()
                 continue
-            for k in ('media', 'rollout'):
-                m = t.get(k)
-                if unsafe_media(m):
-                    t[k] = None
+            if unsafe_media(t.get('media')):
+                t['media'] = None
+                dropped_model += 1
+            if t.get('rollout') is not None:
+                if base_rollout_ok(t['rollout']):
+                    kept_base += 1
+                else:
+                    t['rollout'] = None
                     dropped_model += 1
             if det and det.exists():
                 with gzip.open(det, 'rt') as f:
                     d = json.load(f)
                 changed = False
-                for k in ('run', 'rollout_run'):
-                    if unsafe_run(d.get(k)):
-                        d[k] = None
-                        changed = True
+                if unsafe_run(d.get('run')):
+                    d['run'] = None
+                    changed = True
+                rr = d.get('rollout_run')
+                if rr is not None and not (t.get('rollout') and base_run_ok(rr)):
+                    d['rollout_run'] = None
+                    changed = True
                 if changed:
                     with gzip.open(det, 'wt') as f:
                         json.dump(d, f, separators=(',', ':'))
@@ -154,6 +176,7 @@ def main() -> None:
     if isinstance(site.get('registry'), dict):
         site['registry']['tasks_public'] = sum(s['tasks'] for s in site.get('splits', []))
     sj.write_text(json.dumps(site, separators=(',', ':')))
+    print(f'base-model rollouts kept: {kept_base};')
     print(f'dropped RTX tasks: {dropped_rtx}; kept as H100-verified: {kept_h100}; model rollouts removed: {dropped_model}; media files removed: {removed}')
 
 
