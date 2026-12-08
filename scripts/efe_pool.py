@@ -25,6 +25,9 @@ def main() -> None:
     ap.add_argument('--inventory', required=True)
     ap.add_argument('--store', required=True)
     ap.add_argument('--display-store', default='', help='optional: a store of display-only records (3P model rollouts of train tasks whose SFT file is our own run)')
+    ap.add_argument('--frontier-store', default='', help='optional: per_task_frontier (efe-rl sft.per_task frontier): '
+                    'frontier runs, used only for tasks without an EFE-pool rollout, in --frontier-order')
+    ap.add_argument('--frontier-order', nargs='*', default=['claude_code-opus_5_5_efereg-high', 'codex-gpt6_2_sol_efereg-high'])
     ap.add_argument('--out', default=os.path.expanduser('~/.cache/efe-rl-site/efe_pool.json'))
     a = ap.parse_args()
     tasks: dict[str, dict] = {}
@@ -48,12 +51,33 @@ def main() -> None:
                 tasks.setdefault(r['task_v1'], {})['opus'] = {
                     'url': v['url'], 'poster_url': v.get('poster_url'), 'run': r['run'], 'verdict': r.get('verdict'),
                     'model': r.get('model'), 'effort': r.get('effort'), 'harness': r.get('harness'), 'traj': str(traj)}
+    # frontier runs (efe_eval --frontier on our registry): at most one third-party rollout per task, the EFE pool first,
+    # then the runs in --frontier-order; the video is a local file (build_data checks it is under the frontier roots)
+    if a.frontier_store:
+        fs = Path(a.frontier_store)
+        for run in a.frontier_order:
+            for sp in ('train', 'dev', 'test'):
+                m = fs / run / sp / 'manifest.json'
+                if not m.is_file():
+                    continue
+                for r in json.loads(m.read_text())['tasks']:
+                    v = r.get('video') or {}
+                    f = r.get('file')
+                    traj = (fs / run / sp / f).resolve() if isinstance(f, str) and f else None
+                    if (r.get('source_kind') != 'frontier' or not isinstance(v.get('path'), str) or not traj
+                            or not traj.is_relative_to(fs.resolve()) or not traj.is_file()
+                            or 'opus' in tasks.get(r['task_v1'], {})):
+                        continue
+                    tasks.setdefault(r['task_v1'], {})['opus'] = {
+                        'src': v['path'], 'run': r['run'], 'verdict': r.get('verdict'), 'model': r.get('model'),
+                        'effort': r.get('effort'), 'harness': r.get('harness'), 'traj': str(traj), 'frontier': True}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps({'note': 'EFE-pool videos per task for the EFE-RL site (scripts/efe_pool.py); kept outside the repo',
                                        'tasks': tasks}, indent=0))
     print(f"{a.out}: {sum('oracle' in t for t in tasks.values())} tasks with an EFE oracle video, "
           f"{sum('opus' in t for t in tasks.values())} with a pool-model rollout "
-          f"({sum('opus' in t and t['opus']['model'] == 'claude-opus-5-5' for t in tasks.values())} Opus 5.5)")
+          f"({sum('opus' in t and t['opus']['model'] == 'claude-opus-5-5' for t in tasks.values())} Opus 5.5, "
+          f"{sum('opus' in t and t['opus'].get('frontier') is True for t in tasks.values())} from frontier runs)")
 
 
 if __name__ == '__main__':

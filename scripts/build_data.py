@@ -237,8 +237,22 @@ def run_logs(run: dict) -> dict:
 
 
 # EFE-pool models whose rollouts may be shown (owner 12-08, via the coordinator): model id -> (display name, harness)
+# where frontier rollout videos may come from: $EFE_FRONTIER_ROOTS (':'-separated dirs, set by the builder; kept out of the
+# repo); unset = no frontier video is accepted
+FRONTIER_ROOTS = tuple(p for p in os.environ.get('EFE_FRONTIER_ROOTS', '').split(':') if p.strip())
+
+
+def frontier_src(p) -> str | None:
+    """A local frontier rollout video: only a real .mp4 file under FRONTIER_ROOTS (resolved; anything else refused)."""
+    if not isinstance(p, str) or not p.endswith('.mp4'):
+        return None
+    r = Path(p).resolve()
+    return str(r) if FRONTIER_ROOTS and r.is_file() and any(r.is_relative_to(Path(root).resolve()) for root in FRONTIER_ROOTS) else None
+
+
 POOL_MODELS = {'claude-opus-5-5': 'OPUS 5.5', 'claude-fable-5-2': 'FABLE 5.2', 'openai/gpt-6.2-astra': 'GPT-6.2 ASTRA',
-               'openai/gpt-6.1-sol': 'GPT-6.1 SOL'}
+               'openai/gpt-6.1-sol': 'GPT-6.1 SOL',
+               'gpt-6.2-sol': 'GPT-6.2 SOL'}   # frontier run; shown only if its run is in the approved --opus-runs list
 HARNESS_NAME = {'claude-code': 'Claude Code', 'codex': 'Codex', 'pi-embodied': 'pi (HumanCLAW harness)'}
 
 
@@ -413,10 +427,12 @@ def main() -> None:
 
         # media file names: by the source's hash, so twins sharing one demo share one file
         opus = (pool.get(name) or {}).get('opus') if a.opus_rollouts else None
-        opus = opus if opus and opus.get('url') and opus.get('run') and pool_label(opus) else None
+        if opus and opus.get('src'):                       # a frontier run's local video (efe_eval --frontier)
+            opus = dict(opus, src=frontier_src(opus['src'])) if not opus.get('url') else None
+        opus = opus if opus and (opus.get('url') or opus.get('src')) and opus.get('run') and pool_label(opus) else None
         opus_run = opus_logs(opus) if opus else None
         opus = opus if opus_run else None                  # no log: the video does not go up alone
-        opus_media = {'kind': 'opus-rollout', 'url': opus['url']} if opus else None
+        opus_media = ({'kind': 'opus-rollout', 'src': opus['src']} if opus.get('src') else {'kind': 'opus-rollout', 'url': opus['url']}) if opus else None
         for m in (media, rollout_media := ({'kind': 'base-rollout', 'src': os.path.join(rollout['dir'], rollout['video'])} if rollout else None), opus_media):
             if m:
                 key = m.get('src') or m.get('url')
