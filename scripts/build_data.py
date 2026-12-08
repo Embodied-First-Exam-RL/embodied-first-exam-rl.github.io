@@ -239,17 +239,21 @@ def opus_logs(o: dict) -> dict:
     (efe-rl-traj/1, decrypted and redacted on the lab host, then redacted again with sirua_redact on d16)."""
     calls = []
     p = o.get('traj')
-    if p and Path(p).is_file():
-        try:
-            rec = json.loads(gzip.decompress(Path(p).read_bytes()))
-            for m in rec.get('messages') or []:
-                for c in m.get('tool_calls') or []:
-                    calls.append(f"[{len(calls)}] {c['function']['name']} {c['function']['arguments']}"[:300])
-        except Exception:
-            calls = []
+    try:
+        rec = json.loads(gzip.decompress(Path(p).read_bytes()))
+    except Exception as e:
+        print(f"opus rollout {o.get('run')}: trajectory {p} unreadable ({type(e).__name__}): no log, so no rollout", file=sys.stderr)
+        return None
+    for m in rec.get('messages') or []:
+        for c in m.get('tool_calls') or []:
+            f = c.get('function') if isinstance(c, dict) else None
+            if isinstance(f, dict) and len(calls) < 80:
+                calls.append(f"[{len(calls)}] {f.get('name')} {f.get('arguments')}")   # cut to 300 only after redaction
+    if not calls:
+        return None
     return {'agent': 'claude-code', 'origin': f"opus-run:{o['run']}", 'model': None,
             'reward': {'success': 1 if o.get('verdict') == 'success' else 0},
-            'verifier_stdout': None, 'agent_stdout': '\n'.join(calls[:80]) or None, 'episode': []}
+            'verifier_stdout': None, 'agent_stdout': '\n'.join(calls), 'episode': []}
 
 
 def verdict(run: dict) -> str | None:
@@ -388,6 +392,8 @@ def main() -> None:
         # media file names: by the source's hash, so twins sharing one demo share one file
         opus = (pool.get(name) or {}).get('opus') if a.opus_rollouts else None
         opus = opus if opus and opus.get('url') and str(opus.get('run', '')).startswith('claude_code-opus_5_5') else None
+        opus_run = opus_logs(opus) if opus else None
+        opus = opus if opus_run else None                  # no log: the video does not go up alone
         opus_media = {'kind': 'opus-rollout', 'url': opus['url']} if opus else None
         for m in (media, rollout_media := ({'kind': 'base-rollout', 'src': os.path.join(rollout['dir'], rollout['video'])} if rollout else None), opus_media):
             if m:
@@ -405,7 +411,7 @@ def main() -> None:
             'keywords': task.get('keywords'), 'provenance': {k: v for k, v in prov.items() if isinstance(v, (str, int, float)) and k not in ('digest',)},
             'run': run_logs(logrun) if logrun else None,
             'rollout_run': run_logs(rollout) if rollout_media else None,
-            'opus_rollout_run': opus_logs(opus) if opus else None,
+            'opus_rollout_run': opus_run,
         }
         (out / detail_rel).parent.mkdir(parents=True, exist_ok=True)
         with gzip.open(out / detail_rel, 'wt', compresslevel=9) as f:

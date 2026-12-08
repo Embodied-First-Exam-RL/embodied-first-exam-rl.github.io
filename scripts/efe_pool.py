@@ -29,7 +29,7 @@ def main() -> None:
     tasks: dict[str, dict] = {}
     oracles = sorted((x for x in json.loads(Path(a.inventory).read_text())
                       if x.get('valid') and x.get('harness') == 'oracle' and x.get('verdict') == 'success' and x.get('video_url')),
-                     key=lambda x: str(x.get('trial_finished') or ''), reverse=True)
+                     key=lambda x: (str(x.get('trial_finished') or ''), str(x.get('run') or ''), x['key']), reverse=True)
     for x in oracles:
         tasks.setdefault(x['task'], {}).setdefault('oracle', {'url': x['video_url'], 'poster_url': x.get('poster_url'),
                                                               'run': x['run'], 'verdict': 'success'})
@@ -40,7 +40,8 @@ def main() -> None:
             continue
         for r in json.loads(m.read_text())['tasks']:
             v = r.get('video') or {}
-            if r.get('source_kind') == 'opus55' and str(r.get('run', '')).startswith('claude_code-opus_5_5') and v.get('url'):
+            if (r.get('source_kind') == 'opus55' and str(r.get('run', '')).startswith('claude_code-opus_5_5') and v.get('url')
+                    and r.get('file') and (store / r['file']).is_file()):
                 tasks.setdefault(r['task_v1'], {})['opus'] = {
                     'url': v['url'], 'poster_url': v.get('poster_url'), 'run': r['run'], 'verdict': r.get('verdict'),
                     'model': r.get('model'), 'effort': r.get('effort'), 'traj': str(store / r['file'])}

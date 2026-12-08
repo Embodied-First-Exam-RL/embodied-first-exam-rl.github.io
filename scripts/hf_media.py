@@ -82,7 +82,8 @@ splits, and one cover per suite and split. They show oracle runs (the reference 
 simulator; some from the EFE evaluation pool), EFE official demos, validation probes or the initial scene of each task, and, where one is on record, one rollout of the
 untrained base model (`<task>.base.mp4`): an attempt, not a reference solution. No trained checkpoint's rollouts.
 
-Layout: `site/<split>/<suite>/<task>.mp4|.jpg` (`<task>.base.mp4|.jpg`: the base-model rollout), `site/covers/<split>/<suite>.jpg`. Videos are H.264, at most 480p and 20 s
+Layout: `site/<split>/<suite>/<task>.mp4|.jpg` (`<task>.base.mp4|.jpg`: the base-model rollout; `<task>.opus.mp4|.jpg`, only
+if approved: an Opus 5.5 rollout via Claude Code from the EFE evaluation pool, an attempt, not a reference solution), `site/covers/<split>/<suite>.jpg`. Videos are H.264, at most 480p and 20 s
 (longer runs are sped up). The website links each task to its files here.
 
 Not the official Embodied First Exam; that is <https://www.embodied-first-exam.ai/>.

@@ -78,6 +78,8 @@ def main() -> None:
         else:
             d[dk] = json.loads(text)
             d[dk]['redacted'] = True
+            if tk == 'opus_rollout' and isinstance(d[dk].get('agent_stdout'), str):   # cut only after redaction and scan
+                d[dk]['agent_stdout'] = '\n'.join(l if len(l) <= 300 else l[:299] + '…' for l in d[dk]['agent_stdout'].splitlines())
             kept += 1
         with gzip.open(det, 'wt') as f:
             json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
