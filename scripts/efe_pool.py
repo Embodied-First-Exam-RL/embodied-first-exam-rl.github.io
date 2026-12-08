@@ -42,16 +42,17 @@ def main() -> None:
             v = r.get('video') or {}
             f = r.get('file')
             traj = (store / f).resolve() if isinstance(f, str) and f else None
-            if (r.get('source_kind') == 'opus55' and str(r.get('run', '')).startswith('claude_code-opus_5_5') and v.get('url')
+            if (r.get('source_kind') in ('opus55', 'efe_pool_model') and r.get('run') and v.get('url')
                     and traj and traj.is_relative_to(store.resolve()) and traj.is_file()):
                 tasks.setdefault(r['task_v1'], {})['opus'] = {
                     'url': v['url'], 'poster_url': v.get('poster_url'), 'run': r['run'], 'verdict': r.get('verdict'),
-                    'model': r.get('model'), 'effort': r.get('effort'), 'traj': str(traj)}
+                    'model': r.get('model'), 'effort': r.get('effort'), 'harness': r.get('harness'), 'traj': str(traj)}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps({'note': 'EFE-pool videos per task for the EFE-RL site (scripts/efe_pool.py); kept outside the repo',
                                        'tasks': tasks}, indent=0))
     print(f"{a.out}: {sum('oracle' in t for t in tasks.values())} tasks with an EFE oracle video, "
-          f"{sum('opus' in t for t in tasks.values())} with an Opus 5.5 rollout")
+          f"{sum('opus' in t for t in tasks.values())} with a pool-model rollout "
+          f"({sum('opus' in t and t['opus']['model'] == 'claude-opus-5-5' for t in tasks.values())} Opus 5.5)")
 
 
 if __name__ == '__main__':

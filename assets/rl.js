@@ -54,7 +54,6 @@ const KIND = { oracle: 'oracle', 'oracle-twin': 'twin oracle', probe: 'probe', i
 const MODES = ['standard', 'privileged', 'realtime'];
 const MK = { privileged: 'p', standard: 's', realtime: 's' };
 const BASE_LABEL = 'BASE MODEL ROLLOUT — untrained Qwen3.8-Flash-Next via Claude Code; an attempt, not a reference solution';
-const OPUS_LABEL = 'OPUS 5.5 ROLLOUT — Claude Code, an attempt, not a reference solution';
 const H100_NOTE = 'Runs on H100 (no RT cores). Harness deviation: the RTX-only GPU list is overridden.';
 
 /* --------------------------------------------------------------------------------------------- media (Hugging Face) */
@@ -73,11 +72,14 @@ function rolloutOf(sp, t) {
   if (!r || r.base !== true || r.model || !h) return null;
   return { verdict: r.verdict === 'success' ? 'success' : 'fail', videoUrl: HF.base + h.video, posterUrl: HF.base + h.poster };
 }
-/** A task's Opus 5.5 rollout (Claude Code, EFE pool; approved runs only, kept by public_filter.py and redacted). */
+/** A task's EFE-pool model rollout (Opus 5.5 where on record, labelled with its model and harness; approved runs only, kept by public_filter.py and redacted). */
+const POOL_LABEL_RE = /^([A-Z0-9][A-Z0-9 .-]{1,30}) ROLLOUT — [A-Za-z ()-]{2,40}, an attempt, not a reference solution$/;
 function opusOf(sp, t) {
   const r = t?.opus_rollout, h = HF?.opus_rollouts?.[sp]?.[t?.id];
-  if (!r || r.opus !== true || r.base || r.model || !h) return null;
-  return { verdict: r.verdict === 'success' ? 'success' : 'fail', videoUrl: HF.base + h.video, posterUrl: HF.base + h.poster };
+  const m = typeof r?.label === 'string' ? r.label.match(POOL_LABEL_RE) : null;
+  if (!r || r.opus !== true || r.base || r.model || !h || !m) return null;
+  const name = m[1].toLowerCase().replace(/(^|[ -])([a-z])/g, (x) => x.toUpperCase());
+  return { verdict: r.verdict === 'success' ? 'success' : 'fail', label: r.label, name, videoUrl: HF.base + h.video, posterUrl: HF.base + h.poster };
 }
 function coverOf(cov, sp, b) {
   const c = cov.covers?.[sp]?.[b];
@@ -422,11 +424,11 @@ async function taskPage(site) {
       <p class="rl-rollout-label">${esc(BASE_LABEL)}</p>
       <div class="media"><video src="${esc(ro.videoUrl)}" poster="${esc(ro.posterUrl)}" controls muted loop playsinline preload="none" data-ph="${esc(benchCode(site, t.bench))}"></video></div>
       <p class="vlabel">The base model's attempt in this task, as the verifier graded it (${ro.verdict}). Its logs are below, redacted.</p></section>` : ''; })()}
-    ${(() => { const op = opusOf(SPLIT, t); return op ? `<section class="rl-rollout" aria-label="Opus 5.5 rollout">
-      <h3>Opus 5.5 rollout <span class="pill ${op.verdict === 'success' ? 'log' : 'fail'}">verifier: ${op.verdict}</span></h3>
-      <p class="rl-rollout-label">${esc(OPUS_LABEL)}</p>
+    ${(() => { const op = opusOf(SPLIT, t); return op ? `<section class="rl-rollout" aria-label="${esc(op.name)} rollout">
+      <h3>${esc(op.name)} rollout <span class="pill ${op.verdict === 'success' ? 'log' : 'fail'}">verifier: ${op.verdict}</span></h3>
+      <p class="rl-rollout-label">${esc(op.label)}</p>
       <div class="media"><video src="${esc(op.videoUrl)}" poster="${esc(op.posterUrl)}" controls muted loop playsinline preload="none" data-ph="${esc(benchCode(site, t.bench))}"></video></div>
-      <p class="vlabel">Claude Code with Opus 5.5 in this task, from the Embodied First Exam evaluation pool, as the verifier graded it (${op.verdict}). Its tool calls are below, redacted.</p></section>` : ''; })()}
+      <p class="vlabel">${esc(op.name)}'s attempt in this task, from the Embodied First Exam evaluation pool, as the verifier graded it (${op.verdict}). Its tool calls are below, redacted.</p></section>` : ''; })()}
     <h3>About the task</h3><table class="facts-table"><tbody>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>
     <div id="detail"><p class="watch-run wait"><span class="spin" aria-hidden="true"></span>Loading the instruction and logs…</p></div>
     <div class="link-list task-steps">${step(prev, 'prev')}<a class="btn small primary" href="${esc(suiteUrl(SPLIT, t.bench))}">All ${int(siblings.length)} tasks of ${esc(benchName(site, t.bench))} <span class="arr">→</span></a>${step(next, 'next')}</div>
@@ -437,7 +439,7 @@ async function taskPage(site) {
       ${d.description ? `<details class="rl-details"><summary>task.toml description</summary><p>${esc(d.description)}</p></details>` : ''}
       ${runBlock(d.run)}
       ${rolloutOf(SPLIT, t) && d.rollout_run ? rolloutBlock(d.rollout_run) : ''}
-      ${opusOf(SPLIT, t) && d.opus_rollout_run ? opusBlock(d.opus_rollout_run) : ''}
+      ${opusOf(SPLIT, t) && d.opus_rollout_run ? opusBlock(d.opus_rollout_run, opusOf(SPLIT, t).name) : ''}
       <details class="rl-details"><summary>Provenance (split registry)</summary><pre class="rl-pre">${esc(JSON.stringify(d.provenance, null, 1))}</pre></details>`;
   } catch (e) {
     $('#detail').innerHTML = `<p class="watch-run wait">The details could not be loaded (${esc(e.message)}).</p>`;
@@ -455,10 +457,10 @@ function rolloutBlock(run) {
     ${run.agent_stdout ? `<details class="rl-details"><summary>The agent's tool calls (first steps)</summary><pre class="rl-pre">${esc(run.agent_stdout)}</pre></details>` : ''}`;
 }
 
-/** The Opus 5.5 rollout's tool calls (redacted twice: on the lab host and by scripts/redact_rollouts.py). */
-function opusBlock(run) {
-  if (!run || run.agent !== 'claude-code' || !String(run.origin || '').startsWith('opus-run:') || run.redacted !== true) return '';
-  return `<h3>Opus 5.5 rollout logs <small>(redacted; an attempt, not a reference solution)</small></h3>
+/** The EFE-pool model rollout's tool calls (redacted twice: on the lab host and by scripts/redact_rollouts.py). */
+function opusBlock(run, name) {
+  if (!run || !['claude-code', 'codex', 'pi-embodied'].includes(run.agent) || !String(run.origin || '').startsWith('opus-run:') || run.redacted !== true) return '';
+  return `<h3>${esc(name)} rollout logs <small>(redacted; an attempt, not a reference solution)</small></h3>
     ${run.agent_stdout ? `<details class="rl-details"><summary>The agent's tool calls (first steps)</summary><pre class="rl-pre">${esc(run.agent_stdout)}</pre></details>` : ''}`;
 }
 

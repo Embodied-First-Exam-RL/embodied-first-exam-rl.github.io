@@ -83,10 +83,12 @@ def main() -> None:
 
     def opus_rollout_ok(m) -> bool:
         return (isinstance(m, dict) and m.get('opus') is True and m.get('run') in opus_runs and not m.get('model')
+                and isinstance(m.get('label'), str) and m['label'].endswith(' ROLLOUT — ' + m['label'].split(' ROLLOUT — ', 1)[-1])
+                and m['label'].endswith(', an attempt, not a reference solution')
                 and not m.get('base') and bool(m.get('video')))
 
     def opus_run_ok(run) -> bool:
-        return (isinstance(run, dict) and run.get('agent') == 'claude-code' and not run.get('model')
+        return (isinstance(run, dict) and run.get('agent') in ('claude-code', 'codex', 'pi-embodied') and not run.get('model')
                 and str(run.get('origin', '')).startswith('opus-run:') and run['origin'].split(':', 1)[1] in opus_runs)
 
     def base_rollout_ok(m) -> bool:

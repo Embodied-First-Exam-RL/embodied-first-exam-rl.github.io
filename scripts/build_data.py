@@ -17,7 +17,9 @@ Video and log choice, per task, best first:
   6. never: a model run as the task's own video (the primary video is always oracle / probe / initial / demo)
   With --base-rollouts a task of any split also gets one labelled BASE-MODEL rollout (video + log) beside its primary
   video, from the approved base runs only (runs_index rows with base=True, see scripts/index_runs.py --base-runs).
-  With --opus-rollouts a task may also get one labelled OPUS 5.5 rollout (Claude Code, from the EFE pool, --efe-pool FILE):
+  With --opus-rollouts a task may also get one labelled EFE-pool model rollout (--efe-pool FILE): Opus 5.5 where the pool has
+  one, else another model's (POOL_MODELS: the only models with a label; any other model is left out), labelled with its model
+  and harness:
   key opus_rollout / opus_rollout_run, kept public only if scripts/public_filter.py --opus-runs names an approved run
   (off by default: no file, or "approved": false, drops them all).
   No other model run is ever used. scripts/public_filter.py checks the same allowlist again. --limit N keeps N tasks per split (the prototype).
@@ -234,6 +236,17 @@ def run_logs(run: dict) -> dict:
     }
 
 
+# EFE-pool models whose rollouts may be shown (owner 12-08, via the coordinator): model id -> (display name, harness)
+POOL_MODELS = {'claude-opus-5-5': 'OPUS 5.5', 'claude-fable-5-2': 'FABLE 5.2', 'openai/gpt-6.2-astra': 'GPT-6.2 ASTRA',
+               'openai/gpt-6.1-sol': 'GPT-6.1 SOL'}
+HARNESS_NAME = {'claude-code': 'Claude Code', 'codex': 'Codex', 'pi-embodied': 'pi (HumanCLAW harness)'}
+
+
+def pool_label(o: dict) -> str | None:
+    m, h = POOL_MODELS.get(o.get('model') or ''), HARNESS_NAME.get(o.get('harness') or '')
+    return f'{m} ROLLOUT — {h}, an attempt, not a reference solution' if m and h else None
+
+
 def opus_logs(o: dict) -> dict | None:
     """An Opus 5.5 rollout's condensed log: its tool calls (first 80), from the task's redacted SFT trajectory file
     (efe-rl-traj/1, decrypted and redacted on the lab host, then redacted again with sirua_redact on d16)."""
@@ -259,7 +272,7 @@ def opus_logs(o: dict) -> dict | None:
     if not calls:
         print(f"opus rollout {o.get('run')}: no tool call in {p}: no log, so no rollout", file=sys.stderr)
         return None
-    return {'agent': 'claude-code', 'origin': f"opus-run:{o['run']}", 'model': None,
+    return {'agent': o['harness'], 'origin': f"opus-run:{o['run']}", 'model': None,
             'reward': {'success': 1 if o.get('verdict') == 'success' else 0},
             'verifier_stdout': None, 'agent_stdout': '\n'.join(calls), 'episode': []}
 
@@ -399,7 +412,7 @@ def main() -> None:
 
         # media file names: by the source's hash, so twins sharing one demo share one file
         opus = (pool.get(name) or {}).get('opus') if a.opus_rollouts else None
-        opus = opus if opus and opus.get('url') and str(opus.get('run', '')).startswith('claude_code-opus_5_5') else None
+        opus = opus if opus and opus.get('url') and opus.get('run') and pool_label(opus) else None
         opus_run = opus_logs(opus) if opus else None
         opus = opus if opus_run else None                  # no log: the video does not go up alone
         opus_media = {'kind': 'opus-rollout', 'url': opus['url']} if opus else None
@@ -438,6 +451,7 @@ def main() -> None:
             'rollout': ({'video': rollout_media['file'], 'poster': rollout_media['poster'], 'base': True, 'run': rollout['origin'].split(':', 1)[1],
                          'verdict': 'success' if rollout.get('success') in (1, 1.0, True) else 'fail'} if rollout_media else None),
             'opus_rollout': ({'video': opus_media['file'], 'poster': opus_media['poster'], 'opus': True, 'run': opus['run'],
+                              'label': pool_label(opus), 'model_name': POOL_MODELS[opus['model']],
                               'verdict': 'success' if opus.get('verdict') == 'success' else 'fail'} if opus_media else None),
             'base_demo': media.get('base') if media else None,
             'has_log': bool(logrun), 'detail': detail_rel,
