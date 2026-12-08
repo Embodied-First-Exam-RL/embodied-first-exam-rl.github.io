@@ -16,7 +16,7 @@ data/detail/<split>/<task>.json.gz     per task, fetched on open: instruction, t
 data/media.json, media/<bench>/*.mp4|jpg  web videos (H.264, <=480p, <=20 s) and first-frame posters (scripts/media.py)
 ```
 
-Regenerate (on d16; reads the efe-rl checkout (`sirua_all/sirua`), never writes to it):
+Regenerate (on d16; reads the efe-rl checkout, never writes to it):
 
 ```bash
 make refs                  # read-only shallow clones of the EFE site (official demos) and efe-rsi (suite lists) into /tmp

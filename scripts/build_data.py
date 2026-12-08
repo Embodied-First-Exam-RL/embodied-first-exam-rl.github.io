@@ -40,7 +40,7 @@ SPLIT_NOTE = {
     'test': 'Held out, reported once at the end: EFE core tasks that run without RT cores, CPU-render variants and MuJoCo 4 ports of the RTX-only ones (RTX-only originals are not shown). Shown here: the task and its oracle, validation-probe or initial-state video; no model results.',
 }
 SUBSET_LABEL = {
-    'train:a': 'efe-train port (new seed of an EFE family)', 'train:b': 'task builder (sirua-tb)', 'train:b-v2': 'task builder v2',
+    'train:a': 'efe-train port (new seed of an EFE family)', 'train:b': 'task builder (EFE-RL)', 'train:b-v2': 'task builder v2',
     'train:b-env': 'task builder, new environments', 'train:b-div': 'task builder, diversified', 'train:c': 'EFE non-core task',
     'train:c+': 'EFE seed variant', 'val:a': 'efe-train port', 'val:b': 'task builder (held-out groups)', 'val:b-div': 'task builder, diversified',
     'val:c': 'EFE non-core task', 'val:v1_frozen': 'val v1 (frozen)', 'val:family_holdout': 'family hold-out',
@@ -51,7 +51,7 @@ SUBSET_LABEL = {
 MODES = ('standard', 'privileged', 'realtime')
 # benchmarks that are not EFE suites (EFE suites take their name and code from the EFE site's data/exam.json)
 EXTRA_BENCHES = {
-    'sirua-tb': {'name': 'sirua task builder', 'code': 'STB', 'blurb': 'Procedurally generated MuJoCo tasks from sirua\'s task builder (taskbuilder/).'},
+    'sirua-tb': {'name': 'EFE-RL task builder', 'code': 'STB', 'blurb': 'Procedurally generated MuJoCo tasks from sirua\'s task builder (taskbuilder/).'},
     'robouniverse': {'name': 'RoboUniverse', 'code': 'RU', 'blurb': 'efe-train port of RoboUniverse scenes.'},
 }
 KIND_LABEL = {
