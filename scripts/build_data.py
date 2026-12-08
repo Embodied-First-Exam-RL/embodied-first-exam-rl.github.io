@@ -239,15 +239,20 @@ def run_logs(run: dict) -> dict:
 # EFE-pool models whose rollouts may be shown (owner 12-08, via the coordinator): model id -> (display name, harness)
 # where frontier rollout videos may come from: $EFE_FRONTIER_ROOTS (':'-separated dirs, set by the builder; kept out of the
 # repo); unset = no frontier video is accepted
-FRONTIER_ROOTS = tuple(p for p in os.environ.get('EFE_FRONTIER_ROOTS', '').split(':') if p.strip())
+FRONTIER_ROOTS = tuple(Path(p.strip()).resolve() for p in os.environ.get('EFE_FRONTIER_ROOTS', '').split(':') if p.strip())
 
 
 def frontier_src(p) -> str | None:
     """A local frontier rollout video: only a real .mp4 file under FRONTIER_ROOTS (resolved; anything else refused)."""
-    if not isinstance(p, str) or not p.endswith('.mp4'):
+    if not isinstance(p, str) or not FRONTIER_ROOTS:
         return None
-    r = Path(p).resolve()
-    return str(r) if FRONTIER_ROOTS and r.is_file() and any(r.is_relative_to(Path(root).resolve()) for root in FRONTIER_ROOTS) else None
+    try:
+        r = Path(p).resolve()
+        if r.suffix.lower() != '.mp4' or not r.is_file():
+            return None
+    except (OSError, ValueError, RuntimeError):
+        return None
+    return str(r) if any(r.is_relative_to(root) for root in FRONTIER_ROOTS) else None
 
 
 POOL_MODELS = {'claude-opus-5-5': 'OPUS 5.5', 'claude-fable-5-2': 'FABLE 5.2', 'openai/gpt-6.2-astra': 'GPT-6.2 ASTRA',

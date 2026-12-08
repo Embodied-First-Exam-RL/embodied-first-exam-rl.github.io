@@ -64,7 +64,9 @@ def main() -> None:
                     v = r.get('video') or {}
                     f = r.get('file')
                     traj = (fs / run / sp / f).resolve() if isinstance(f, str) and f else None
-                    if (r.get('source_kind') != 'frontier' or not isinstance(v.get('path'), str) or not traj
+                    vp = v.get('path')
+                    if (r.get('source_kind') != 'frontier' or not isinstance(vp, str) or not vp.endswith('.mp4')
+                            or not Path(vp).is_file() or not traj
                             or not traj.is_relative_to(fs.resolve()) or not traj.is_file()
                             or 'opus' in tasks.get(r['task_v1'], {})):
                         continue
