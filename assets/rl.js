@@ -344,7 +344,7 @@ function taskGrid(site, sp, tasks) {
     return `<a class="task-card" href="${esc(taskUrl(sp.id, t))}">
       <div class="media">${m ? `${img(m.posterUrl, benchCode(site, t.bench))}<video muted loop playsinline preload="none" data-src="${esc(m.videoUrl)}" aria-hidden="true"></video><span class="watch-mark k-${esc(m.kind)}">▶ ${esc(KIND[m.kind])}</span>` : placeholder('', 'no video yet')}${codeMark(site, t.bench)}${t.h100 ? '<span class="core-mark h100" title="' + esc(H100_NOTE) + '">H100</span>' : ''}</div>
       <div class="body"><h4 title="${esc(t.title)}">${esc(shortTitle(t.title))}</h4><p class="t-sentence">${esc(t.sentence)}</p>
-        <div class="t-pills">${modePill(t.mode)}${t.has_log ? '<span class="pill log">log</span>' : ''}${t.variant_of ? '<span class="pill">variant</span>' : ''}</div></div></a>`;
+        <div class="t-pills">${modePill(t.mode)}${t.has_log ? '<span class="pill log">log</span>' : ''}${t.variant_of ? '<span class="pill dash">variant</span>' : ''}</div></div></a>`;
   };
   function draw() {
     const hits = tasks.filter(match);
@@ -400,8 +400,8 @@ async function taskPage(site) {
     <div class="drawer-top"><span class="label">${codeMark(site, t.bench)} <span class="split-badge sp-${esc(SPLIT)}">${esc(sp.label)}</span> ${esc(benchName(site, t.bench))} · task${t.h100 ? ` <span class="core-mark h100" title="${esc(H100_NOTE)}">runs on H100</span>` : ''}</span></div>
     <h1 class="task-title">${esc(t.title)}</h1><p class="sentence">${esc(t.sentence)}</p>
     <div class="t-pills" style="margin-top:12px">${modePill(t.mode)}${m ? `<span class="pill">${esc(KIND[m.kind])} video</span>` : '<span class="pill">no video yet</span>'}${t.has_log ? '<span class="pill log">run log</span>' : ''}</div>
-    ${m ? `<div class="media"><video src="${esc(m.videoUrl)}" poster="${esc(m.posterUrl)}" controls muted loop${STILL ? '' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, t.bench))}"></video><span class="note">${esc(KIND[m.kind])}${m.verdict ? ` · verifier: ${esc(m.verdict)}` : ''}${esc(sped)}</span></div>
-      <p class="vlabel">${esc(m.label)}${info.src_s && info.x > 1.05 ? ` (${Number(info.src_s)} s shown in ${Number(info.s)} s)` : ''}.${HF?.tree ? ` <a class="link" href="${esc(hfFolder(SPLIT, t.bench))}" target="_blank" rel="noopener">View on Hugging Face ↗</a>` : ''}</p>`
+    ${m ? `<div class="media"><video src="${esc(m.videoUrl)}" poster="${esc(m.posterUrl)}" controls muted loop${STILL ? '' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, t.bench))}"></video></div>
+      <p class="vlabel"><b>${esc(KIND[m.kind])}</b>${m.verdict ? ` · verifier: <b>${esc(m.verdict)}</b>` : ''}${esc(sped)} · ${esc(m.label)}${info.src_s && info.x > 1.05 ? ` (${Number(info.src_s)} s shown in ${Number(info.s)} s)` : ''}.${HF?.tree ? ` <a class="link" href="${esc(hfFolder(SPLIT, t.bench))}" target="_blank" rel="noopener">View on Hugging Face ↗</a>` : ''}</p>`
       : `<div class="media novideo">${placeholder(benchCode(site, t.bench), 'no video for this task yet')}</div>`}
     <h3>About the task</h3><table class="facts-table"><tbody>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>
     <div id="detail"><p class="watch-run wait"><span class="spin" aria-hidden="true"></span>Loading the instruction and logs…</p></div>

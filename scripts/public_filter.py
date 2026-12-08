@@ -35,7 +35,8 @@ def read_allowlist(path) -> set:
     if not p.is_file():
         print(f'h100 allowlist {path} not found: no RTX-only task is kept')
         return set()
-    return {ln.split('#', 1)[0].strip() for ln in p.read_text().splitlines()} - {''}
+    # a line is a task name or its path (tasks/<bench>/<name>, as eval/efe/splits/h100_verified.txt has them)
+    return {ln.split('#', 1)[0].strip().rstrip('/').rsplit('/', 1)[-1] for ln in p.read_text().splitlines()} - {''}
 
 
 def needs_rtx(t: dict) -> bool:
