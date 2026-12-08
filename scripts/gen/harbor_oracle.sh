@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Oracle runs of EFE-format tasks for the site, on d16: Harbor + the EFE d16 podman environment (sirua
+# Oracle runs of EFE-format tasks for the site, on d16: Harbor + the EFE d16 podman environment (efe-rl, formerly sirua
 # taskbuilder.calibrate, agent `oracle` = solution/solve.sh), one task per line of LIST (absolute task dirs), in batches of
 # BATCH at CONC at a time, under nice. Trials land in OUT/<task>/oracle-r1/<trial>/ (scripts/index_runs.py --roots OUT).
 # A task with a finished trial is skipped (calibrate.run_one), so the script can be re-run after an interruption.

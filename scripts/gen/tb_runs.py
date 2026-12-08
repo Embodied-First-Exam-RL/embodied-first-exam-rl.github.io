@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Oracle and no-op runs of sirua task-builder tasks for the site, with task-named outputs.
+"""Oracle and no-op runs of efe-rl (formerly sirua) task-builder tasks for the site, with task-named outputs.
 
-Uses sirua's taskbuilder.validate fast path (the task's own sim service as a local process, no containers) and keeps
+Uses efe-rl's taskbuilder.validate fast path (the task's own sim service as a local process, no containers) and keeps
 each probe's data dir as OUT/<task>/<probe>/ (replay.mp4, final.json, episode.jsonl) plus run.json (probe verdict and
 the oracle's output tail). Renders on the CPU (Mesa EGL, llvmpipe: NVIDIA EGL on d16 lands on GPU 0, not ours).
 A task already done (run.json present for every probe) is skipped.
 
-Usage (sirua's MuJoCo 4 env):  nice -n 19 envs/mj4port/bin/python scripts/gen/tb_runs.py --sirua SIRUA --out OUT TASKDIR...
+Usage (efe-rl's MuJoCo 4 env):  nice -n 19 envs/mj4port/bin/python scripts/gen/tb_runs.py --efe-rl EFE_RL --out OUT TASKDIR...
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ PROBES = ('oracle', 'nop_finish')
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument('--sirua', required=True)
+    ap.add_argument('--efe-rl', '--sirua', dest='sirua', required=True, help='the efe-rl checkout (sirua_all/sirua); --sirua is the old name')
     ap.add_argument('--out', required=True)
     ap.add_argument('--menagerie', default=os.path.join(os.environ.get('ROOT') or os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')), 'assets/menagerie_tbimg'),
                     help="the task image's /opt/menagerie (MuJoCo Menagerie at the builder's pinned commit)")

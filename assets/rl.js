@@ -1,4 +1,4 @@
-// EFE-RL splits: the pages of the sirua train / dev / test task splits, for expert review of task quality.
+// EFE-RL splits: the pages of the EFE-RL train / dev / test task splits, for expert review of task quality.
 // Data: data/site.json (splits, suites, benchmark names), data/tasks-<split>.json (one row per task), data/media.json
 // (each web video's length and speed-up), and per task, fetched when its drawer opens, data/detail/<split>/<task>.json.gz
 // (the full instruction, task.toml facts, the oracle run's condensed logs). All written by scripts/build_data.py and
@@ -34,7 +34,7 @@ const KIND_SHORT = { oracle: 'oracle', 'efe-demo': 'EFE demo', 'oracle-twin': 't
 function chrome() {
   const nav = $('#nav');
   if (nav) nav.outerHTML = `<nav class="nav always" aria-label="Sections">
-    <a class="wordmark" href="${url('')}"><span class="mark" aria-hidden="true">${MARK}</span>EFE-RL Splits<span class="rl-tag" title="sirua's own splits; not the official Embodied First Exam">sirua · unofficial</span></a>
+    <a class="wordmark" href="${url('')}"><span class="mark" aria-hidden="true">${MARK}</span>EFE-RL Splits<span class="rl-tag" title="EFE-RL's own splits; not the official Embodied First Exam">EFE-RL · unofficial</span></a>
     <div class="nav-links">${SPLITS.map(([id, label]) => `<a href="${url(id + '/')}"${SPLIT === id ? ' class="active"' : ''}>${label}</a>`).join('')}<a href="${url('')}#about"${PAGE === 'home' ? '' : ''}>About</a></div>
     <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between day and night">◐</button>
   </nav>`;
@@ -51,7 +51,7 @@ function footer(site) {
   const r = site.registry || {};
   f.outerHTML = `<footer class="footer"><div class="footer-grid">
     <div><a class="wordmark" href="${url('')}"><span class="mark" aria-hidden="true">${MARK}</span>EFE-RL Splits</a>
-      <div class="tagline">The train / dev / test task splits of sirua (EFE-RL), for expert review. This is not the official Embodied First Exam site:
+      <div class="tagline">The train / dev / test task splits of EFE-RL, for expert review. This is not the official Embodied First Exam site:
         that is <a class="link" href="https://www.embodied-first-exam.ai/">embodied-first-exam.ai</a>.</div>
       <div class="prov">Split registry ${esc(r.created || '')} · sha256 ${esc((r.content_sha256 || '').slice(0, 12))} · EFE @ ${esc(r.efe_commit || '')} · built ${esc(site.built || '')}</div></div>
     <div><h5>Splits</h5><ul>${SPLITS.map(([id, l]) => `<li><a href="${url(id + '/')}">${l}</a></li>`).join('')}</ul></div>

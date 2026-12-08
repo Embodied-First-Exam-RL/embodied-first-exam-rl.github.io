@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the site's data from the sirua split registry, the task dirs, the efe-rsi suite lists and the run index.
+"""Build the site's data from the efe-rl (formerly sirua) split registry, the task dirs, the efe-rsi suite lists and the run index.
 
   data/site.json              the splits, their suites (benchmarks) and eval lists, counts, build info
   data/tasks-<split>.json     one row per task: what it is (no model results on dev/test, ever)
@@ -250,7 +250,7 @@ def pick_run(runs: list[dict], agents: tuple) -> dict | None:
 
 
 def suite_lists(dirs: list[str]) -> dict[str, list[str]]:
-    """task -> the eval lists (efe-rsi suites/*.txt, sirua split lists) it is in."""
+    """task -> the eval lists (efe-rsi suites/*.txt, efe-rl split lists) it is in."""
     out = collections.defaultdict(list)
     for d in dirs:
         for f in sorted(Path(d).glob('*.txt')):
@@ -420,7 +420,7 @@ def main() -> None:
             benches[su['id']] = {'name': su.get('name'), 'code': su.get('code'), 'blurb': su.get('blurb'), 'simulator': su.get('simulator')}
     benches.update({k: v for k, v in EXTRA_BENCHES.items() if k not in benches})
     json.dump({
-        'name': 'EFE-RL splits', 'benches': benches, 'about': 'The train / dev / test task splits of sirua (EFE-RL), for expert review of task quality. Not the official Embodied First Exam.',
+        'name': 'EFE-RL splits', 'benches': benches, 'about': 'The train / dev / test task splits of EFE-RL, for expert review of task quality. Not the official Embodied First Exam.',
         'registry': {'created': regdoc.get('created'), 'content_sha256': regdoc.get('content_sha256'), 'efe_commit': regdoc.get('efe_commit'),
                      'split_seed': regdoc.get('split_seed'), 'tasks': len(reg)},
         'built': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'prototype': bool(a.limit), 'efe_demos': a.efe_demos, 'kinds': KIND_LABEL, 'splits': splits,

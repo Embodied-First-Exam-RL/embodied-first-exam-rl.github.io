@@ -1,6 +1,6 @@
 # EFE-RL splits
 
-The train / dev / test task splits of sirua (EFE-RL), shown for expert review of task quality: every task's instruction,
+The train / dev / test task splits of EFE-RL (formerly sirua), shown for expert review of task quality: every task's instruction,
 benchmark, embodiment, mode, subset and variant, with a short video and, where an oracle run exists, its condensed logs.
 **Not** the official Embodied First Exam site (that is <https://www.embodied-first-exam.ai/>); its look is reused from it.
 
@@ -16,7 +16,7 @@ data/detail/<split>/<task>.json.gz     per task, fetched on open: instruction, t
 data/media.json, media/<bench>/*.mp4|jpg  web videos (H.264, <=480p, <=20 s) and first-frame posters (scripts/media.py)
 ```
 
-Regenerate (on d16; reads the sirua checkout, never writes to it):
+Regenerate (on d16; reads the efe-rl checkout (`sirua_all/sirua`), never writes to it):
 
 ```bash
 make refs                  # read-only shallow clones of the EFE site (official demos) and efe-rsi (suite lists) into /tmp
