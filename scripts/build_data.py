@@ -8,6 +8,7 @@
 
 Video and log choice, per task, best first:
   1. an oracle run of the task itself (harbor trial, or a port's validation run)       kind=oracle
+  1b. an EFE oracle run of the task from the EFE evaluation pool (--efe-pool FILE: public efe-sync videos)  kind=efe-pool-oracle
   2. the EFE official demo of the same EFE instance (EFE site data, MLL-Lab/embodied-exam-data)   kind=efe-demo
      (core tasks and EFE non-core tasks; a cpu_variant uses its original's)
   3. an oracle run of the task's mode twin (privileged <-> standard, same frozen instance)          kind=oracle-twin
@@ -16,6 +17,9 @@ Video and log choice, per task, best first:
   6. never: a model run as the task's own video (the primary video is always oracle / probe / initial / demo)
   With --base-rollouts a task of any split also gets one labelled BASE-MODEL rollout (video + log) beside its primary
   video, from the approved base runs only (runs_index rows with base=True, see scripts/index_runs.py --base-runs).
+  With --opus-rollouts a task may also get one labelled OPUS 5.5 rollout (Claude Code, from the EFE pool, --efe-pool FILE):
+  key opus_rollout / opus_rollout_run, kept public only if scripts/public_filter.py --opus-runs names an approved run
+  (off by default: no file, or "approved": false, drops them all).
   No other model run is ever used. scripts/public_filter.py checks the same allowlist again. --limit N keeps N tasks per split (the prototype).
 
 Usage: scripts/build_data.py --registry REG --efe ROOT --suites DIR --runs INDEX --efe-site DIR [--limit N] [--out .]
@@ -58,6 +62,7 @@ EXTRA_BENCHES = {
 KIND_LABEL = {
     'oracle': 'Oracle run: the reference solution, replayed in the task\'s own simulator',
     'efe-demo': 'EFE official demo of this task instance (from the EFE site)',
+    'efe-pool-oracle': 'EFE oracle run of this task (the reference solution, from the EFE evaluation pool)',
     'oracle-twin': 'Oracle run of the same frozen instance in the other mode',
     'initial': 'Initial state: a no-op run (nothing is commanded)',
     'probe': 'Initial state: a validation probe run (scripted test motions, not a solution)',
@@ -229,6 +234,24 @@ def run_logs(run: dict) -> dict:
     }
 
 
+def opus_logs(o: dict) -> dict:
+    """An Opus 5.5 rollout's condensed log: its tool calls (first 80), from the task's redacted SFT trajectory file
+    (efe-rl-traj/1, decrypted and redacted on the lab host, then redacted again with sirua_redact on d16)."""
+    calls = []
+    p = o.get('traj')
+    if p and Path(p).is_file():
+        try:
+            rec = json.loads(gzip.decompress(Path(p).read_bytes()))
+            for m in rec.get('messages') or []:
+                for c in m.get('tool_calls') or []:
+                    calls.append(f"[{len(calls)}] {c['function']['name']} {c['function']['arguments']}"[:300])
+        except Exception:
+            calls = []
+    return {'agent': 'claude-code', 'origin': f"opus-run:{o['run']}", 'model': None,
+            'reward': {'success': 1 if o.get('verdict') == 'success' else 0},
+            'verifier_stdout': None, 'agent_stdout': '\n'.join(calls[:80]) or None, 'episode': []}
+
+
 def verdict(run: dict) -> str | None:
     """The verifier's verdict on an oracle run (task content: whether the reference solution passes), or None."""
     v = run.get('success')
@@ -273,6 +296,8 @@ def main() -> None:
     ap.add_argument('--efe-demos', action='store_true', help='use the EFE official demos (HF MLL-Lab/embodied-exam-data) as a video source')
     ap.add_argument('--base-rollouts', action='store_true', help='also show one labelled base-model rollout per task (approved base runs only)')
     ap.add_argument('--train-rollouts', action='store_true', help=argparse.SUPPRESS)   # old name, same as --base-rollouts
+    ap.add_argument('--efe-pool', default='', help='JSON (outside the repo) of EFE-pool videos per task: oracle runs, Opus 5.5 rollouts')
+    ap.add_argument('--opus-rollouts', action='store_true', help='also carry one labelled Opus 5.5 rollout per task (public only if approved)')
     ap.add_argument('--out', default='.')
     a = ap.parse_args()
 
@@ -287,6 +312,7 @@ def main() -> None:
     for r in json.load(open(a.runs)):
         runs_by_task[r['task']].append(r)
     demos = EfeDemos(a.efe_site)
+    pool = json.load(open(a.efe_pool)).get('tasks', {}) if a.efe_pool and Path(a.efe_pool).is_file() else {}
     lists = suite_lists(a.suites)
     out = Path(a.out)
 
@@ -334,6 +360,9 @@ def main() -> None:
         r = pick_run(mine, ('oracle',))
         if r:
             media, logrun = {'kind': 'oracle', 'src': os.path.join(r['dir'], r['video'])}, r
+        po = (pool.get(name) or {}).get('oracle')
+        if media is None and po and po.get('url') and po.get('verdict') == 'success':
+            media = {'kind': 'efe-pool-oracle', 'url': po['url'], 'run': po.get('run')}
         if media is None and a.efe_demos and demo and demo.get('media', {}).get('video'):
             media = {'kind': 'efe-demo', 'url': demo['media']['video'], 'poster_url': demo['media'].get('poster')}
         if media is None and twin:
@@ -357,7 +386,10 @@ def main() -> None:
         assert not logrun or logrun['agent'] in ('oracle', 'nop', 'probe'), name
 
         # media file names: by the source's hash, so twins sharing one demo share one file
-        for m in (media, rollout_media := ({'kind': 'base-rollout', 'src': os.path.join(rollout['dir'], rollout['video'])} if rollout else None)):
+        opus = (pool.get(name) or {}).get('opus') if a.opus_rollouts else None
+        opus = opus if opus and opus.get('url') and str(opus.get('run', '')).startswith('claude_code-opus_5_5') else None
+        opus_media = {'kind': 'opus-rollout', 'url': opus['url']} if opus else None
+        for m in (media, rollout_media := ({'kind': 'base-rollout', 'src': os.path.join(rollout['dir'], rollout['video'])} if rollout else None), opus_media):
             if m:
                 key = m.get('src') or m.get('url')
                 h = hashlib.sha1(key.encode()).hexdigest()[:12]
@@ -373,6 +405,7 @@ def main() -> None:
             'keywords': task.get('keywords'), 'provenance': {k: v for k, v in prov.items() if isinstance(v, (str, int, float)) and k not in ('digest',)},
             'run': run_logs(logrun) if logrun else None,
             'rollout_run': run_logs(rollout) if rollout_media else None,
+            'opus_rollout_run': opus_logs(opus) if opus else None,
         }
         (out / detail_rel).parent.mkdir(parents=True, exist_ok=True)
         with gzip.open(out / detail_rel, 'wt', compresslevel=9) as f:
@@ -390,6 +423,8 @@ def main() -> None:
                        'verdict': verdict(logrun) if media['kind'] in ('oracle', 'oracle-twin') and logrun else None} if media else None),
             'rollout': ({'video': rollout_media['file'], 'poster': rollout_media['poster'], 'base': True, 'run': rollout['origin'].split(':', 1)[1],
                          'verdict': 'success' if rollout.get('success') in (1, 1.0, True) else 'fail'} if rollout_media else None),
+            'opus_rollout': ({'video': opus_media['file'], 'poster': opus_media['poster'], 'opus': True, 'run': opus['run'],
+                              'verdict': 'success' if opus.get('verdict') == 'success' else 'fail'} if opus_media else None),
             'base_demo': media.get('base') if media else None,
             'has_log': bool(logrun), 'detail': detail_rel,
         })

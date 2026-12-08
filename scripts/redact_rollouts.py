@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Redact the base-model rollout logs before they are published (run right after scripts/public_filter.py).
+"""Redact the base-model and Opus 5.5 rollout logs before they are published (run right after scripts/public_filter.py).
 
 Model logs carry more than oracle logs (tool calls, sandbox paths, gateway addresses), so every kept `rollout_run`
 (data/detail/<split>/<task>.json.gz) goes through the sirua redaction wrapper (tools/redact/sirua_redact.py, which
@@ -21,6 +21,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+KEYS = (('rollout', 'rollout_run'), ('opus_rollout', 'opus_rollout_run'))   # (task row key, detail key) of each rollout kind
 # this site's own sensitive-string scan (the one run before every push) is read from --scan-patterns, a file kept
 # outside the public repository (the patterns name internal hosts and accounts)
 
@@ -40,22 +41,23 @@ def main() -> None:
     root, work = Path(a.root), Path(a.work)
     shutil.rmtree(work, ignore_errors=True)
     src = work / 'in' / 'rollouts'
-    todo = []                                              # (split, task row index, detail path)
+    todo = []                                              # (split, task row index, detail path, task key, detail key)
     tasks = {}
     for sp in ('train', 'dev', 'test'):
         tasks[sp] = json.loads((root / f'data/tasks-{sp}.json').read_text())
         for i, t in enumerate(tasks[sp]):
-            if not t.get('rollout'):
-                continue
-            det = root / t['detail']
-            d = json.loads(gzip.open(det, 'rt').read())
-            rr = d.get('rollout_run')
-            if rr is None:
-                t['rollout'] = None                        # no log: the video does not go up alone
-                continue
-            (src / sp).mkdir(parents=True, exist_ok=True)
-            (src / sp / f"{t['id']}.json").write_text(json.dumps(rr, ensure_ascii=False))
-            todo.append((sp, i, det))
+            for tk, dk in KEYS:
+                if not t.get(tk):
+                    continue
+                det = root / t['detail']
+                d = json.loads(gzip.open(det, 'rt').read())
+                rr = d.get(dk)
+                if rr is None:
+                    t[tk] = None                           # no log: the video does not go up alone
+                    continue
+                (src / sp).mkdir(parents=True, exist_ok=True)
+                (src / sp / f"{t['id']}.{tk}.json").write_text(json.dumps(rr, ensure_ascii=False))
+                todo.append((sp, i, det, tk, dk))
     if todo:
         if not all(Path(p).is_file() for p in (a.redactor, a.efe_redact, a.patterns)):
             sys.exit('redactor, efe_redact or patterns file missing: refusing to publish unredacted model logs')
@@ -65,17 +67,17 @@ def main() -> None:
         if r.returncode not in (0, 1) or not (work / 'out').is_dir():
             sys.exit(f'redactor failed (rc {r.returncode}): {r.stderr[-400:]}')
     kept = dropped = 0
-    for sp, i, det in todo:
+    for sp, i, det, tk, dk in todo:
         t = tasks[sp][i]
-        red = work / 'out' / 'rollouts' / sp / f"{t['id']}.json"
+        red = work / 'out' / 'rollouts' / sp / f"{t['id']}.{tk}.json"
         d = json.loads(gzip.open(det, 'rt').read())
         text = red.read_text() if red.is_file() else None
         if text is None or sensitive.search(text):
-            d['rollout_run'], t['rollout'] = None, None
+            d[dk], t[tk] = None, None
             dropped += 1
         else:
-            d['rollout_run'] = json.loads(text)
-            d['rollout_run']['redacted'] = True
+            d[dk] = json.loads(text)
+            d[dk]['redacted'] = True
             kept += 1
         with gzip.open(det, 'wt') as f:
             json.dump(d, f, ensure_ascii=False, separators=(',', ':'))

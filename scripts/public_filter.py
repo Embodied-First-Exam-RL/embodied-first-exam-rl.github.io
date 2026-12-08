@@ -13,6 +13,10 @@
    BASE-model runs. A task's `rollout` (and its detail's `rollout_run`) is kept only if it comes from one of those runs
    (rollout.base is true, rollout.run is listed; rollout_run.origin is base-run:<listed run> and its agent is the file's
    agent). Every other model run is removed, as before. Without the file no rollout is kept.
+   Opus 5.5 rollouts (key opus_rollout / detail opus_rollout_run, Claude Code runs from the EFE pool): kept only with
+   --opus-runs FILE (JSON outside the repo) that says "approved": true (the owner's explicit approval, via the
+   coordinator) and lists the rollout's run; the rollout must say opus: true and its log's origin opus-run:<listed run>.
+   Off by default: no file, or approved false, drops every Opus rollout and its log.
 3. Deletes media files no longer referenced, rewrites data/media.json and the per-bench lists in site.json.
 
 Idempotent. Prints what it removed.
@@ -29,7 +33,7 @@ RTX_SIMS = {'robodojo', 'robolab', 'yamlab', 'embodiedswe', 'ambench', 'maniguar
 NON_RTX_SUBSETS = {'cpu_variant', 'mujoco_port'}   # ports / variants that replace the RTX originals
 # Fail closed: only these run / media kinds may be published; anything else (a model agent, an unknown kind) is removed.
 SAFE_AGENTS = {'oracle', 'probe', 'nop', 'noop'}
-SAFE_MEDIA_KINDS = {'oracle', 'oracle-twin', 'initial', 'probe', 'efe-demo', 'efe-demo-base'}
+SAFE_MEDIA_KINDS = {'oracle', 'oracle-twin', 'initial', 'probe', 'efe-demo', 'efe-pool-oracle', 'efe-demo-base'}
 
 
 def read_allowlist(path) -> set:
@@ -63,13 +67,24 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', default='.')
     ap.add_argument('--base-runs', default='', help='optional JSON: the approved base-model runs whose rollouts may stay')
+    ap.add_argument('--opus-runs', default='', help='optional JSON: {"approved": true, "runs": [...]}: the Opus 5.5 runs whose rollouts may stay')
     ap.add_argument('--h100-verified', default='', help='optional file: RTX-only task names verified on H100, kept and badged')
     a = ap.parse_args()
     root = Path(a.root)
     h100 = read_allowlist(a.h100_verified)
     base = json.loads(Path(a.base_runs).read_text()) if a.base_runs and Path(a.base_runs).is_file() else None
     base_runs = set(base.get('runs', [])) if base else set()
-    kept_base = 0
+    kept_base = kept_opus = 0
+    opus = json.loads(Path(a.opus_runs).read_text()) if a.opus_runs and Path(a.opus_runs).is_file() else None
+    opus_runs = set(opus.get('runs', [])) if opus and opus.get('approved') is True else set()
+
+    def opus_rollout_ok(m) -> bool:
+        return (isinstance(m, dict) and m.get('opus') is True and m.get('run') in opus_runs and not m.get('model')
+                and not m.get('base') and bool(m.get('video')))
+
+    def opus_run_ok(run) -> bool:
+        return (isinstance(run, dict) and run.get('agent') == 'claude-code' and not run.get('model')
+                and str(run.get('origin', '')).startswith('opus-run:') and run['origin'].split(':', 1)[1] in opus_runs)
 
     def base_rollout_ok(m) -> bool:
         return isinstance(m, dict) and m.get('base') is True and m.get('run') in base_runs and not m.get('model') and bool(m.get('video'))
@@ -103,6 +118,12 @@ def main() -> None:
                 else:
                     t['rollout'] = None
                     dropped_model += 1
+            if t.get('opus_rollout') is not None:
+                if opus_rollout_ok(t['opus_rollout']):
+                    kept_opus += 1
+                else:
+                    t['opus_rollout'] = None
+                    dropped_model += 1
             if det and det.exists():
                 with gzip.open(det, 'rt') as f:
                     d = json.load(f)
@@ -114,12 +135,16 @@ def main() -> None:
                 if rr is not None and not (t.get('rollout') and base_run_ok(rr)):
                     d['rollout_run'] = None
                     changed = True
+                orr = d.get('opus_rollout_run')
+                if orr is not None and not (t.get('opus_rollout') and opus_run_ok(orr)):
+                    d['opus_rollout_run'] = None
+                    changed = True
                 if changed:
                     with gzip.open(det, 'wt') as f:
                         json.dump(d, f, separators=(',', ':'))
-                    if not d.get('run') and not d.get('rollout_run'):
+                    if not d.get('run') and not d.get('rollout_run') and not d.get('opus_rollout_run'):
                         t['has_log'] = False
-            for k in ('media', 'rollout', 'base_demo'):
+            for k in ('media', 'rollout', 'opus_rollout', 'base_demo'):
                 m = t.get(k)
                 if isinstance(m, dict):
                     kept_media.update(v for v in (m.get('video'), m.get('poster')) if v)
@@ -176,7 +201,7 @@ def main() -> None:
     if isinstance(site.get('registry'), dict):
         site['registry']['tasks_public'] = sum(s['tasks'] for s in site.get('splits', []))
     sj.write_text(json.dumps(site, separators=(',', ':')))
-    print(f'base-model rollouts kept: {kept_base};')
+    print(f'base-model rollouts kept: {kept_base}; Opus 5.5 rollouts kept: {kept_opus} (approved: {bool(opus_runs)});')
     print(f'dropped RTX tasks: {dropped_rtx}; kept as H100-verified: {kept_h100}; model rollouts removed: {dropped_model}; media files removed: {removed}')
 
 

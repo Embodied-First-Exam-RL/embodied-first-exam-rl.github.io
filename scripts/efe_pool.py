@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""The EFE-pool videos the site may use, per task -> a JSON kept outside the repo (default ~/.cache/efe-rl-site/efe_pool.json).
+
+  oracle   an EFE oracle run of the task that the verifier passed (public efe-sync video): a primary-video fallback,
+           kind efe-pool-oracle (scripts/build_data.py --efe-pool)
+  opus     the task's Opus 5.5 rollout (Claude Code) chosen for its SFT-ready trajectory file (efe-rl sft/per_task.py):
+           its public video, verdict and run, and the redacted trajectory file its tool-call log is read from.
+           Shown only with build_data.py --opus-rollouts AND public_filter.py --opus-runs naming an approved run.
+
+Inputs: the EFE-pool inventory (efe-rl sft/efe_pool_inventory.py) and the per-task store's split manifests
+(<store>/{train,dev,test}/manifest.json). Task IDs are the registry v1 IDs (the site's).
+
+Usage: scripts/efe_pool.py --inventory INV.json --store STORE [--out FILE]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--inventory', required=True)
+    ap.add_argument('--store', required=True)
+    ap.add_argument('--out', default=os.path.expanduser('~/.cache/efe-rl-site/efe_pool.json'))
+    a = ap.parse_args()
+    tasks: dict[str, dict] = {}
+    oracles = sorted((x for x in json.loads(Path(a.inventory).read_text())
+                      if x.get('valid') and x.get('harness') == 'oracle' and x.get('verdict') == 'success' and x.get('video_url')),
+                     key=lambda x: str(x.get('trial_finished') or ''), reverse=True)
+    for x in oracles:
+        tasks.setdefault(x['task'], {}).setdefault('oracle', {'url': x['video_url'], 'poster_url': x.get('poster_url'),
+                                                              'run': x['run'], 'verdict': 'success'})
+    store = Path(a.store)
+    for sp in ('train', 'dev', 'test'):
+        m = store / sp / 'manifest.json'
+        if not m.is_file():
+            continue
+        for r in json.loads(m.read_text())['tasks']:
+            v = r.get('video') or {}
+            if r.get('source_kind') == 'opus55' and str(r.get('run', '')).startswith('claude_code-opus_5_5') and v.get('url'):
+                tasks.setdefault(r['task_v1'], {})['opus'] = {
+                    'url': v['url'], 'poster_url': v.get('poster_url'), 'run': r['run'], 'verdict': r.get('verdict'),
+                    'model': r.get('model'), 'effort': r.get('effort'), 'traj': str(store / r['file'])}
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text(json.dumps({'note': 'EFE-pool videos per task for the EFE-RL site (scripts/efe_pool.py); kept outside the repo',
+                                       'tasks': tasks}, indent=0))
+    print(f"{a.out}: {sum('oracle' in t for t in tasks.values())} tasks with an EFE oracle video, "
+          f"{sum('opus' in t for t in tasks.values())} with an Opus 5.5 rollout")
+
+
+if __name__ == '__main__':
+    main()

@@ -2,7 +2,7 @@
 """Pick one cover per (split, suite) and write a small cover thumbnail for it (run after `make public`).
 
 The cover is a frame of the suite's best video in that split. Deterministic choice, best first:
-media kind (oracle > oracle-twin > EFE demo > probe > base-task demo > initial state), verifier verdict 'solved',
+media kind (oracle > EFE-pool oracle > oracle-twin > EFE demo > probe > base-task demo > initial state), verifier verdict 'solved',
 a run log on record, the longer video, then the task id. The frame is taken at 55% of the web video (the run in motion;
 the initial state for an initial-state video), at most 640 px wide, as a JPEG under media/covers/<split>-<suite>.jpg.
 A frame that is nearly black or white (mean luma outside 35..225) or noisy (JPEG > 0.25 bytes/pixel) is retried at
@@ -22,7 +22,7 @@ import re
 import subprocess
 from pathlib import Path
 
-RANK = {'oracle': 0, 'oracle-twin': 1, 'efe-demo': 2, 'probe': 3, 'efe-demo-base': 4, 'initial': 5}
+RANK = {'oracle': 0, 'efe-pool-oracle': 1, 'oracle-twin': 2, 'efe-demo': 3, 'probe': 4, 'efe-demo-base': 5, 'initial': 6}
 AT, WIDTH = 0.55, 640
 
 
@@ -120,7 +120,7 @@ def main() -> None:
         tasks = json.loads((root / f'data/tasks-{sp}.json').read_text())
         if not json.loads((root / 'data/site.json').read_text()).get('public_filtered'):
             raise SystemExit('data/ has not been through scripts/public_filter.py (make public)')
-        if any((t.get('rollout') and t['rollout'].get('base') is not True) or (t.get('media') or {}).get('model') or (t.get('media') and (t['media'] or {}).get('kind') not in RANK) for t in tasks):
+        if any((t.get('rollout') and t['rollout'].get('base') is not True) or (t.get('opus_rollout') and t['opus_rollout'].get('opus') is not True) or (t.get('media') or {}).get('model') or (t.get('media') and (t['media'] or {}).get('kind') not in RANK) for t in tasks):
             raise SystemExit(f'data/tasks-{sp}.json still has model rollouts: run scripts/public_filter.py first (make public)')
         by_b: dict[str, list] = {}
         for t in tasks:
@@ -140,7 +140,7 @@ def main() -> None:
     for f in sorted((root / 'media/covers').glob('*')) if (root / 'media/covers').is_dir() else []:
         if f.relative_to(root).as_posix() not in made and (f.is_file() or f.is_symlink()):
             f.unlink()
-    (root / 'data/covers.json').write_text(json.dumps({'rule': 'oracle > oracle-twin > efe-demo > probe > efe-demo-base > initial; '
+    (root / 'data/covers.json').write_text(json.dumps({'rule': 'oracle > efe-pool-oracle > oracle-twin > efe-demo > probe > efe-demo-base > initial; '
                                                        'then solved, has log, longer video, task id; frame at 55% (30%/80%/poster/next task if too dark, bright or noisy)',
                                                        'covers': covers, 'sims': sims}, separators=(',', ':')))
     n = sum(len(v) for v in covers.values())

@@ -6,7 +6,9 @@ RSI      ?= /tmp/efe_rsi_ref
 EFE_SITE ?= /tmp/efe_site_ref
 CACHE    ?= $(HOME)/.cache/efe-rl-site
 LIMIT    ?= 0
-DEMOS    ?= 0          # 1: also use the EFE official demos (HF MLL-Lab/embodied-exam-data) as a video source
+DEMOS    ?= 1          # 1: use the EFE official demos (HF MLL-Lab/embodied-exam-data) as a fallback video source (labelled "EFE demo")
+EFE_POOL ?= $(CACHE)/efe_pool.json   # optional, outside the repo: EFE-pool videos per task (oracle runs; Opus 5.5 rollouts)
+OPUS_RUNS ?= $(CACHE)/opus_runs.json # optional, outside the repo: {"approved": true, "runs": [...]}; absent / not approved = no Opus rollout public
 JOBS     ?= 2
 PORT     ?= 8871
 PY       ?= nice -n 10 python3 -I
@@ -31,7 +33,8 @@ index: ## Index the existing oracle / no-op / (train-only) model runs into $(CAC
 data: ## Write data/ (LIMIT=10: the prototype) and build/media_plan.json
 	rm -rf data/detail
 	$(PY) scripts/build_data.py --registry $(REGISTRY) --efe $(EFE) --suites $(RSI)/suites $(ROOT)/sirua/eval/efe/splits $(ROOT)/efe_train/suites \
-	  --runs $(CACHE)/runs_index.json --efe-site $(EFE_SITE) --base-rollouts --limit $(LIMIT) $(if $(filter 1,$(DEMOS)),--efe-demos,) --out .
+	  --runs $(CACHE)/runs_index.json --efe-site $(EFE_SITE) --base-rollouts --limit $(LIMIT) $(if $(filter 1,$(DEMOS)),--efe-demos,) \
+	  $(if $(wildcard $(EFE_POOL)),--efe-pool $(EFE_POOL) --opus-rollouts,) --out .
 
 media: ## Make the web videos and posters the plan names (ffmpeg under nice, JOBS<=2)
 	$(PY) scripts/media.py --jobs $(JOBS) --cache $(CACHE)/src
@@ -55,7 +58,7 @@ UPLOAD_HOST ?=   # the host that uploads (its own HF login); set on the command 
 UPLOAD_DIR  ?=   # the staging folder on that host
 
 public: ## Make the built site public-safe in place (no RT-core-only tasks, no model rollouts), then covers, HF staging, page stubs
-	$(PY) scripts/public_filter.py --root . $(if $(wildcard $(H100)),--h100-verified $(H100),) $(if $(wildcard $(BASE_RUNS)),--base-runs $(BASE_RUNS),)
+	$(PY) scripts/public_filter.py --root . $(if $(wildcard $(H100)),--h100-verified $(H100),) $(if $(wildcard $(BASE_RUNS)),--base-runs $(BASE_RUNS),) $(if $(wildcard $(OPUS_RUNS)),--opus-runs $(OPUS_RUNS),)
 	$(PY) scripts/redact_rollouts.py --root . --redactor $(REDACTOR) --efe-redact $(EFE_REDACT) --patterns $(REDACT_PATTERNS) --scan-patterns $(SCAN_PATTERNS) --work $(CACHE)/redact
 	$(PY) scripts/covers.py --root .
 	$(PY) scripts/hf_media.py --root . --stage $(HF_STAGE) --repo $(HF_REPO)
