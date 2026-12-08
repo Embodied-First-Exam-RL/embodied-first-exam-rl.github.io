@@ -24,6 +24,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--inventory', required=True)
     ap.add_argument('--store', required=True)
+    ap.add_argument('--display-store', default='', help='optional: a store of display-only records (3P model rollouts of train tasks whose SFT file is our own run)')
     ap.add_argument('--out', default=os.path.expanduser('~/.cache/efe-rl-site/efe_pool.json'))
     a = ap.parse_args()
     tasks: dict[str, dict] = {}
@@ -33,8 +34,8 @@ def main() -> None:
     for x in oracles:
         tasks.setdefault(x['task'], {}).setdefault('oracle', {'url': x['video_url'], 'poster_url': x.get('poster_url'),
                                                               'run': x['run'], 'verdict': 'success'})
-    store = Path(a.store)
-    for sp in ('train', 'dev', 'test'):
+    for store in [Path(a.store)] + ([Path(a.display_store)] if a.display_store else []):
+      for sp in ('train', 'dev', 'test'):
         m = store / sp / 'manifest.json'
         if not m.is_file():
             continue
