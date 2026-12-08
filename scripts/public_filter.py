@@ -6,7 +6,9 @@
    Exception (optional): --h100-verified FILE, one task name per line ('#' comments allowed), lists RTX-only tasks verified to
    run on an H100 (no RT cores, start hashes matching). Those are kept and marked `h100: true` (the pages badge them: runs on
    H100, harness deviation: the RTX-only GPU list is overridden), and their suite gets `h100: <count>` in site.json.
-   A missing FILE changes nothing.
+   A missing FILE changes nothing. With --h100-json (h100_verified.json beside it), a task recorded there as
+   "COVERED BY TWIN" whose twin is in FILE (its instance byte-identical to the verified standard twin) is kept too,
+   marked `h100: true, h100_via: "twin"` (the pages add: verified via its standard twin).
 2. Drops model rollouts (output of our own deployed model): the `run` / `rollout_run` logs whose agent is a model,
    and their videos. Only oracle / probe / no-op runs and initial-state videos remain.
    Exception (optional): --base-runs FILE (JSON, kept outside the repo: weights, revision, agent, runs) names the approved
@@ -68,10 +70,16 @@ def main() -> None:
     ap.add_argument('--root', default='.')
     ap.add_argument('--base-runs', default='', help='optional JSON: the approved base-model runs whose rollouts may stay')
     ap.add_argument('--opus-runs', default='', help='optional JSON: {"approved": true, "runs": [...]}: the Opus 5.5 runs whose rollouts may stay')
+    ap.add_argument('--h100-json', default='', help='optional h100_verified.json: privileged twins covered by a verified standard twin')
     ap.add_argument('--h100-verified', default='', help='optional file: RTX-only task names verified on H100, kept and badged')
     a = ap.parse_args()
     root = Path(a.root)
     h100 = read_allowlist(a.h100_verified)
+    h100_twin = set()
+    if h100 and a.h100_json and Path(a.h100_json).is_file():
+        res = json.loads(Path(a.h100_json).read_text()).get('results') or {}
+        h100_twin = {k for k, v in res.items() if isinstance(v, dict) and str(v.get('status', '')).startswith('COVERED BY TWIN')
+                     and v.get('twin') in h100} - h100
     base = json.loads(Path(a.base_runs).read_text()) if a.base_runs and Path(a.base_runs).is_file() else None
     base_runs = set(base.get('runs', [])) if base else set()
     kept_base = kept_opus = 0
@@ -106,8 +114,12 @@ def main() -> None:
         for t in tasks:
             det = root / t['detail'] if t.get('detail') else None
             t.pop('h100', None)
+            t.pop('h100_via', None)
             if needs_rtx(t) and (t['id'] in h100 or t.get('name') in h100):
                 t['h100'] = True
+                kept_h100 += 1
+            elif needs_rtx(t) and t['id'] in h100_twin:
+                t['h100'], t['h100_via'] = True, 'twin'
                 kept_h100 += 1
             elif needs_rtx(t):
                 dropped_rtx += 1

@@ -73,7 +73,7 @@ function rolloutOf(sp, t) {
   return { verdict: r.verdict === 'success' ? 'success' : 'fail', videoUrl: HF.base + h.video, posterUrl: HF.base + h.poster };
 }
 /** A task's EFE-pool model rollout (Opus 5.5 where on record, labelled with its model and harness; approved runs only, kept by public_filter.py and redacted). */
-const POOL_LABEL_RE = /^([A-Z0-9][A-Z0-9 .-]{1,30}) ROLLOUT — [A-Za-z ()-]{2,40}, an attempt, not a reference solution$/;
+const POOL_LABEL_RE = /^([A-Z0-9][A-Z0-9 .-]{1,30}) ROLLOUT — [A-Za-z ()-]{2,40}, (low|medium|high|xhigh) effort, an attempt, not a reference solution$/;
 function opusOf(sp, t) {
   const r = t?.opus_rollout, h = HF?.opus_rollouts?.[sp]?.[t?.id];
   const m = typeof r?.label === 'string' ? r.label.match(POOL_LABEL_RE) : null;
@@ -358,7 +358,7 @@ function taskGrid(site, sp, tasks) {
   const card = (t) => {
     const m = mediaOf(sp.id, t);
     return `<a class="task-card" href="${esc(taskUrl(sp.id, t))}">
-      <div class="media">${m ? `${img(m.posterUrl, benchCode(site, t.bench))}<video muted loop playsinline preload="none" data-src="${esc(m.videoUrl)}" aria-hidden="true"></video><span class="watch-mark k-${esc(m.kind)}">▶ ${esc(KIND[m.kind])}</span>` : placeholder('', 'no video yet')}${codeMark(site, t.bench)}${t.h100 ? '<span class="core-mark h100" title="' + esc(H100_NOTE) + '">H100</span>' : ''}</div>
+      <div class="media">${m ? `${img(m.posterUrl, benchCode(site, t.bench))}<video muted loop playsinline preload="none" data-src="${esc(m.videoUrl)}" aria-hidden="true"></video><span class="watch-mark k-${esc(m.kind)}">▶ ${esc(KIND[m.kind])}</span>` : placeholder('', 'no video yet')}${codeMark(site, t.bench)}${t.h100 ? '<span class="core-mark h100" title="' + esc(H100_NOTE + (t.h100_via === 'twin' ? ' Verified via its standard twin.' : '')) + '">H100</span>' : ''}</div>
       <div class="body"><h4 title="${esc(t.title)}">${esc(shortTitle(t.title))}</h4><p class="t-sentence">${esc(t.sentence)}</p>
         <div class="t-pills">${modePill(t.mode)}${t.has_log ? '<span class="pill log">log</span>' : ''}${rolloutOf(sp.id, t) ? `<span class="pill base" title="${esc(BASE_LABEL)}">base: ${rolloutOf(sp.id, t).verdict}</span>` : ''}${t.variant_of ? '<span class="pill dash">variant</span>' : ''}</div></div></a>`;
   };
@@ -407,13 +407,13 @@ async function taskPage(site) {
     ['Group', t.group ? `<span class="mono">${esc(t.group)}</span>` : ''],
     ['Variant of', t.variant_of ? link(t.variant_of) : ''], ['Mode twin', t.twin ? link(t.twin) : ''],
     ['Eval lists', (t.lists || []).map((l) => `<span class="pill">${esc(l)}</span>`).join(' ')],
-    ['GPU', t.h100 ? esc(H100_NOTE) : ''],
+    ['GPU', t.h100 ? esc(H100_NOTE) + (t.h100_via === 'twin' ? ' Verified via its standard twin (byte-identical instance).' : '') : ''],
     ['Task id', `<span class="mono">${esc(t.id)}</span>`],
   ].filter(([, v]) => v);
   const step = (x, dir) => (x ? `<a class="btn small" href="${esc(taskUrl(SPLIT, x))}">${dir === 'prev' ? '← ' : ''}${esc(shortTitle(x.title))} · ${esc(x.mode)}${dir === 'next' ? ' →' : ''}</a>` : '');
   app().innerHTML = `<article class="task-page">
     ${crumbs([['Suites', url('suites/')], [`${sp.label} suites`, `${url('suites/')}#${SPLIT}`], [benchName(site, t.bench), suiteUrl(SPLIT, t.bench)], [shortTitle(t.title)]])}
-    <div class="drawer-top"><span class="label">${codeMark(site, t.bench)} <span class="split-badge sp-${esc(SPLIT)}">${esc(sp.label)}</span> ${esc(benchName(site, t.bench))} · task${t.h100 ? ` <span class="core-mark h100" title="${esc(H100_NOTE)}">runs on H100</span>` : ''}</span></div>
+    <div class="drawer-top"><span class="label">${codeMark(site, t.bench)} <span class="split-badge sp-${esc(SPLIT)}">${esc(sp.label)}</span> ${esc(benchName(site, t.bench))} · task${t.h100 ? ` <span class="core-mark h100" title="${esc(H100_NOTE)}">runs on H100${t.h100_via === 'twin' ? ' · verified via standard twin' : ''}</span>` : ''}</span></div>
     <h1 class="task-title">${esc(t.title)}</h1><p class="sentence">${esc(t.sentence)}</p>
     <div class="t-pills" style="margin-top:12px">${modePill(t.mode)}${m ? `<span class="pill">${esc(KIND[m.kind])} video</span>` : '<span class="pill">no video yet</span>'}${t.has_log ? '<span class="pill log">run log</span>' : ''}</div>
     ${m ? `<div class="media"><video src="${esc(m.videoUrl)}" poster="${esc(m.posterUrl)}" controls muted loop${STILL ? '' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, t.bench))}"></video></div>

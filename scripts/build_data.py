@@ -244,7 +244,8 @@ HARNESS_NAME = {'claude-code': 'Claude Code', 'codex': 'Codex', 'pi-embodied': '
 
 def pool_label(o: dict) -> str | None:
     m, h = POOL_MODELS.get(o.get('model') or ''), HARNESS_NAME.get(o.get('harness') or '')
-    return f'{m} ROLLOUT — {h}, an attempt, not a reference solution' if m and h else None
+    e = o.get('effort') if o.get('effort') in ('low', 'medium', 'high', 'xhigh') else None
+    return f'{m} ROLLOUT — {h}, {e} effort, an attempt, not a reference solution' if m and h and e else None
 
 
 def opus_logs(o: dict) -> dict | None:

@@ -27,6 +27,7 @@ index: ## Index the existing oracle / no-op / (train-only) model runs into $(CAC
 	$(PY) scripts/index_runs.py --registry $(REGISTRY) \
 	  --roots $(ROOT)/efe_ports $(ROOT)/efe_train $(ROOT)/efe_train_work $(ROOT)/efe_train_ports_work $(ROOT)/taskbuilder_data \
 	          $(ROOT)/efe_variants $(ROOT)/robo_rsi $(ROOT)/efe_baseline/smoke $(ROOT)/efe_baseline/v2_validation $(CACHE)/gen/harbor \
+	          $(wildcard $(ROOT)/efe_runs/site_oracle_*/jobs) \
 	  --model-roots $(ROOT)/efe_runs $(ROOT)/efe_baseline --port-roots $(ROOT)/efe_ports --gen-roots $(CACHE)/gen/tb \
 	  $(if $(wildcard $(BASE_RUNS)),--base-runs $(BASE_RUNS),) --out $(CACHE)/runs_index.json
 
@@ -58,7 +59,7 @@ UPLOAD_HOST ?=   # the host that uploads (its own HF login); set on the command 
 UPLOAD_DIR  ?=   # the staging folder on that host
 
 public: ## Make the built site public-safe in place (no RT-core-only tasks, no model rollouts), then covers, HF staging, page stubs
-	$(PY) scripts/public_filter.py --root . $(if $(wildcard $(H100)),--h100-verified $(H100),) $(if $(wildcard $(BASE_RUNS)),--base-runs $(BASE_RUNS),) $(if $(wildcard $(OPUS_RUNS)),--opus-runs $(OPUS_RUNS),)
+	$(PY) scripts/public_filter.py --root . $(if $(wildcard $(H100)),--h100-verified $(H100) $(if $(wildcard $(H100:.txt=.json)),--h100-json $(H100:.txt=.json),),) $(if $(wildcard $(BASE_RUNS)),--base-runs $(BASE_RUNS),) $(if $(wildcard $(OPUS_RUNS)),--opus-runs $(OPUS_RUNS),)
 	$(PY) scripts/redact_rollouts.py --root . --redactor $(REDACTOR) --efe-redact $(EFE_REDACT) --patterns $(REDACT_PATTERNS) --scan-patterns $(SCAN_PATTERNS) --work $(CACHE)/redact
 	$(PY) scripts/covers.py --root .
 	$(PY) scripts/hf_media.py --root . --stage $(HF_STAGE) --repo $(HF_REPO)

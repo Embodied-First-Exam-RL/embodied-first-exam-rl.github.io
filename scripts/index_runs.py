@@ -123,6 +123,8 @@ def main() -> None:
                     except Exception:
                         continue
                     if isinstance(r, dict) and 'agent_info' in r:
+                        if (r.get('agent_info') or {}).get('name') in ORACLE_AGENTS:
+                            continue                      # oracle runs in an eval tree (efe_eval --agent oracle): --roots
                         if b and (r.get('agent_info') or {}).get('name') != base.get('agent'):
                             continue
                         row = trial_row(str(p.parent), r, split, f'{"base-run" if b else "model-run"}:{run.name}')
