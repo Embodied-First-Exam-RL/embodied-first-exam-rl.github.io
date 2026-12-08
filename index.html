@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<title>EFE-RL Splits · sirua train / dev / test tasks for expert review</title>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/rl.css">
+<script type="module" src="assets/rl.js"></script>
+</head>
+<body data-page="home">
+<div id="nav"></div>
+<main>
+  <header class="page-head">
+    <p class="kicker">EFE-RL · sirua</p>
+    <h1>The EFE-RL task splits</h1>
+    <p class="lede">The train, dev and test splits that sirua's RL work uses, built from Embodied First Exam tasks, MuJoCo ports and sirua's own generated tasks. Every task with its instruction, its robot, its mode and a video of what it looks like solved (or its initial scene), so domain experts can review task quality.</p>
+    <p class="rl-banner">This is <b>not</b> the official Embodied First Exam site; that is <a class="link" href="https://www.embodied-first-exam.ai/">embodied-first-exam.ai</a>. It shows task content only: no model scores. Dev and test tasks show only oracle runs or the initial state.</p>
+    <p class="rl-banner" id="proto" hidden>Prototype build: about ten tasks per split are shown.</p>
+  </header>
+  <section class="section tight"><div class="split-grid" id="splits"></div></section>
+  <section class="section tight" id="about">
+    <h2>About</h2>
+    <p><b>Train</b> is what RL, SFT and the task builder may learn from. <b>Dev</b> (the registry's <code>val</code>) is held out for checkpoint and arm selection on aggregate scores only. <b>Test</b> is held out and reported once: the EFE core tasks that run without RT cores, CPU-render variants and MuJoCo 4 ports of the RTX-only ones. Every task shown here runs without RT cores; RTX-only originals are left out until a non-RTX port of them is validated. Train and dev are decontaminated against every EFE core task and split by whole groups of base tasks.</p>
+    <p>Each task's video, best first: an <b>oracle</b> run (the reference solution, replayed in the task's simulator); the oracle run of its mode twin; the <b>initial state</b> (a no-op run); (when enabled) the EFE official demo of the same instance or of the task it was made from. A train task may also show a <b>model rollout</b>, always marked in red; dev and test never do. Run logs (verifier verdict, verifier output, oracle output, sim API calls) are shown where an oracle run is on record.</p>
+    <p>Videos are short web copies (H.264, at most 480p and 20 s; longer runs are sped up and say so). The data is regenerated from the signed split registry by <code>scripts/</code> in this repository.</p>
+  </section>
+</main>
+<div id="footer"></div>
+</body>
+</html>

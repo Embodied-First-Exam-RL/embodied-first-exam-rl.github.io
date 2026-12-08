@@ -1,0 +1,435 @@
+#!/usr/bin/env python3
+"""Build the site's data from the sirua split registry, the task dirs, the efe-rsi suite lists and the run index.
+
+  data/site.json              the splits, their suites (benchmarks) and eval lists, counts, build info
+  data/tasks-<split>.json     one row per task: what it is (no model results on dev/test, ever)
+  data/detail/<split>/<task>.json.gz   lazy: full instruction, task.toml facts, the run's condensed logs
+  build/media_plan.json       (not in git) the videos to transcode: source -> media/<file>, for scripts/media.py
+
+Video and log choice, per task, best first:
+  1. an oracle run of the task itself (harbor trial, or a port's validation run)       kind=oracle
+  2. the EFE official demo of the same EFE instance (EFE site data, MLL-Lab/embodied-exam-data)   kind=efe-demo
+     (core tasks and EFE non-core tasks; a cpu_variant uses its original's)
+  3. an oracle run of the task's mode twin (privileged <-> standard, same frozen instance)          kind=oracle-twin
+  4. a no-op run (the initial scene, nothing moves)                                                kind=initial
+  5. the EFE official demo of the EFE task this one was made from (another seed)                  kind=efe-demo-base
+  6. TRAIN ONLY: a model rollout from an eval run, labelled as such                               kind=model
+  With --train-rollouts a train task also gets one labelled model rollout (video + log) beside its primary video.
+Dev (val) and test never get kind=model. --limit N keeps N tasks per split (the prototype).
+
+Usage: scripts/build_data.py --registry REG --efe ROOT --suites DIR --runs INDEX --efe-site DIR [--limit N] [--out .]
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import gzip
+import hashlib
+import json
+import os
+import re
+import sys
+import tomllib
+from datetime import datetime, timezone
+from pathlib import Path
+
+SPLITS = [('train', 'Train', 'train'), ('val', 'Dev', 'dev'), ('test', 'Test', 'test')]
+SPLIT_NOTE = {
+    'train': 'What RL, SFT and the task builder may learn from. Videos are oracle runs where one exists; else a labelled model rollout.',
+    'val': 'Held out for checkpoint and arm selection (aggregate scores only). Shown here: the task and its oracle or initial-state video; no model results.',
+    'test': 'Held out, reported once at the end: EFE core tasks that run without RT cores, CPU-render variants and MuJoCo 4 ports of the RTX-only ones (RTX-only originals are not shown). Shown here: the task and its oracle, validation-probe or initial-state video; no model results.',
+}
+SUBSET_LABEL = {
+    'train:a': 'efe-train port (new seed of an EFE family)', 'train:b': 'task builder (sirua-tb)', 'train:b-v2': 'task builder v2',
+    'train:b-env': 'task builder, new environments', 'train:b-div': 'task builder, diversified', 'train:c': 'EFE non-core task',
+    'train:c+': 'EFE seed variant', 'val:a': 'efe-train port', 'val:b': 'task builder (held-out groups)', 'val:b-div': 'task builder, diversified',
+    'val:c': 'EFE non-core task', 'val:v1_frozen': 'val v1 (frozen)', 'val:family_holdout': 'family hold-out',
+    'val:family_holdout:new_bench': 'family hold-out, new benchmark', 'test': 'primary test (arm, fixed base)',
+    'test_core_other': 'EFE core (other)', 'test_rtx': 'EFE core, RTX-only', 'test_optional': 'EFE core, optional',
+    'cpu_variant': 'CPU-render variant of a core task', 'mujoco_port': 'MuJoCo 4 port of an RTX-only core task',
+}
+MODES = ('standard', 'privileged', 'realtime')
+# benchmarks that are not EFE suites (EFE suites take their name and code from the EFE site's data/exam.json)
+EXTRA_BENCHES = {
+    'sirua-tb': {'name': 'sirua task builder', 'code': 'STB', 'blurb': 'Procedurally generated MuJoCo tasks from sirua\'s task builder (taskbuilder/).'},
+    'robouniverse': {'name': 'RoboUniverse', 'code': 'RU', 'blurb': 'efe-train port of RoboUniverse scenes.'},
+}
+KIND_LABEL = {
+    'oracle': 'Oracle run: the reference solution, replayed in the task\'s own simulator',
+    'efe-demo': 'EFE official demo of this task instance (from the EFE site)',
+    'oracle-twin': 'Oracle run of the same frozen instance in the other mode',
+    'initial': 'Initial state: a no-op run (nothing is commanded)',
+    'probe': 'Initial state: a validation probe run (scripted test motions, not a solution)',
+    'efe-demo-base': 'EFE official demo of the EFE task this one was made from (another seed or instance: the scene differs)',
+    'model': 'MODEL ROLLOUT (not a reference solution): an agent\'s attempt from an eval run',
+}
+
+
+def norm(s: str) -> str:
+    return re.sub(r'[^a-z0-9]', '', s.lower())
+
+
+def mode_of(name: str, prov: dict) -> str:
+    for m in MODES:
+        if re.search(rf'-{m}(-mj)?$', name) or f'-{m}-' in name:
+            return m
+    return prov.get('mode') or 'standard'
+
+
+def twin_of(name: str, mode: str) -> str | None:
+    other = {'standard': 'privileged', 'privileged': 'standard'}.get(mode)
+    return re.sub(rf'-{mode}$', f'-{other}', name) if other else None
+
+
+def read_toml(p: Path) -> dict:
+    try:
+        return tomllib.loads(p.read_text())
+    except Exception:
+        return {}
+
+
+def first_para(md: str) -> str:
+    """The goal sentence: the first prose paragraph of instruction.md, after the headings."""
+    lines, out = md.splitlines(), []
+    for l in lines:
+        s = l.strip()
+        if not s:
+            if out:
+                break
+            continue
+        if s.startswith('#') or s.startswith('|') or s.startswith('```') or s.startswith('<'):
+            if out:
+                break
+            continue
+        out.append(s)
+    t = ' '.join(out)
+    return t[:600] + ('…' if len(t) > 600 else '')
+
+
+def title_of(name: str, bench: str, readme: Path, instr: str) -> str:
+    for src in (readme.read_text(errors='replace') if readme.is_file() else '', instr):
+        m = re.search(r'^#\s+(.+)$', src, re.M)
+        if m and len(m.group(1)) < 120:
+            return m.group(1).strip()
+    base = re.sub(r'-(standard|privileged|realtime)(-mj)?$', '', name)
+    return base.replace('-', ' ')
+
+
+class EfeDemos:
+    """The EFE site's per-instance demo videos (its data/tasks.json), found for a task dir by its name."""
+
+    def __init__(self, site_dir: str | None):
+        self.by_suite: dict[str, dict[str, dict]] = collections.defaultdict(dict)
+        if site_dir and Path(site_dir, 'data/tasks.json').is_file():
+            for t in json.load(open(Path(site_dir, 'data/tasks.json'))):
+                t = {k: v for k, v in t.items() if k != 'results'}     # never carry the EFE site's model results
+                self.by_suite[t['suite']][t['id']] = t
+
+    def find(self, bench: str, name: str) -> dict | None:
+        cands = self.by_suite.get(bench) or {}
+        if not cands:
+            return None
+        stem = re.sub(r'-(standard|privileged|realtime)$', '', name)
+        stems = [stem, re.sub(r'-i\d\d$', '', stem)]
+        m = re.search(r'-i(\d\d)$', stem)
+        pre = norm(bench)
+        for s in stems:
+            ns = norm(s)
+            for k, t in cands.items():
+                nk = norm(k)
+                if ns == nk or ns == pre + nk:
+                    return t
+        # the instance suffix in the id (e.g. cabinet_pickup_i19), and prefix aliases (ese-, robopaint-oil-bathers -> oil_bathers)
+        base = norm(re.sub(r'-i\d\d$', '', stem))
+        inst = f'i{m.group(1)}' if m else ''
+        best = None
+        for k, t in cands.items():
+            nk = norm(k)
+            if inst and nk.endswith(inst) and base.endswith(nk[:-len(inst)]) and len(nk) > 4:
+                return t
+            if base.endswith(nk) and len(nk) >= 6 and (best is None or len(nk) > len(norm(best['id']))):
+                best = t
+        return best
+
+
+def condense_episode(p: Path, limit: int = 400) -> list:
+    """episode.jsonl -> [{t: seconds since start, ev, ...small fields}], arrays and long strings dropped."""
+    out, t0 = [], None
+    try:
+        lines = p.read_text(errors='replace').splitlines()
+    except Exception:
+        return out
+    for l in lines:
+        try:
+            e = json.loads(l)
+        except Exception:
+            continue
+        ts = e.pop('ts', None)
+        if t0 is None and isinstance(ts, (int, float)):
+            t0 = ts
+        row = {'t': round(ts - t0, 2) if isinstance(ts, (int, float)) and t0 is not None else None}
+        for k, v in e.items():
+            if isinstance(v, (int, float, bool)) or v is None:
+                row[k] = v
+            elif isinstance(v, str):
+                row[k] = v if len(v) <= 120 else v[:117] + '…'
+            elif isinstance(v, list) and len(v) <= 6 and all(isinstance(x, (int, float, str)) for x in v):
+                row[k] = v
+            elif isinstance(v, dict) and len(json.dumps(v)) <= 200:
+                row[k] = v
+        out.append(row)
+    if len(out) > limit:
+        out = out[:limit // 2] + [{'t': None, 'ev': f'… {len(out) - limit} events left out …'}] + out[-limit // 2:]
+    return out
+
+
+def tail(p: Path, n: int = 4000) -> str | None:
+    if not p.is_file():
+        return None
+    b = p.read_bytes()
+    s = b[-n:].decode('utf-8', errors='replace')
+    return ('…' + s) if len(b) > n else s
+
+
+def run_logs(run: dict) -> dict:
+    """The condensed artifacts of one run: verifier verdict + stdout, the agent/oracle's stdout, the sim API call log."""
+    d = Path(run['dir'])
+    reward = None
+    for c in ('verifier/reward.json', 'verifier/final.json', 'data/final.json', 'artifacts/data/final.json', 'final.json'):
+        if (d / c).is_file():
+            try:
+                reward = json.loads((d / c).read_text())
+                break
+            except Exception:
+                pass
+    ep = next((d / c for c in ('artifacts/data/episode.jsonl', 'verifier/episode.jsonl', 'data/episode.jsonl', 'episode.jsonl') if (d / c).is_file()), None)
+    agent_out = None
+    for c in ('agent/oracle.txt', 'agent/nop.txt'):
+        agent_out = agent_out or tail(d / c, 6000)
+    if agent_out is None and (d / 'run.json').is_file():          # scripts/gen/ runs: the probe's own output tail
+        try:
+            agent_out = (json.loads((d / 'run.json').read_text()).get('info') or {}).get('tail')
+        except Exception:
+            pass
+    if run['agent'] not in ('oracle', 'nop', 'probe') and agent_out is None:
+        # a model rollout: its tool calls, from the agent's trajectory if the run kept one (first 80 steps, text cut)
+        for traj in sorted(d.glob('agent/**/trajectory.json'))[:1]:
+            try:
+                steps = json.loads(traj.read_text()).get('steps') or []
+                agent_out = '\n'.join(f"[{i}] {json.dumps(s.get('tool_calls') or s.get('message') or '', ensure_ascii=False)[:300]}" for i, s in enumerate(steps[:80]))
+            except Exception:
+                pass
+    return {
+        'agent': run['agent'], 'origin': run['origin'],
+        'reward': reward if isinstance(reward, dict) and len(json.dumps(reward)) < 6000 else None,
+        'verifier_stdout': tail(d / 'verifier/grade.log') or tail(d / 'verifier/test-stdout.txt'),
+        'agent_stdout': agent_out,
+        'episode': condense_episode(ep) if ep else [],
+    }
+
+
+def verdict(run: dict) -> str | None:
+    """The verifier's verdict on an oracle run (task content: whether the reference solution passes), or None."""
+    v = run.get('success')
+    return None if v is None else ('solved' if v in (1, 1.0, True) else 'not solved')
+
+
+def scrub(s: str) -> str:
+    """Local paths out of the logs: the checkout root and the home dir."""
+    s = re.sub(r'/home/[A-Za-z0-9_.-]+/projects/sirua_all/', '', s)
+    return re.sub(r'/home/[A-Za-z0-9_.-]+/', '~/', s)
+
+
+def pick_run(runs: list[dict], agents: tuple) -> dict | None:
+    """The best run of these agents: with a video, succeeded, newest."""
+    c = [r for r in runs if r['agent'] in agents and r.get('video')]
+    if not c:
+        return None
+    c.sort(key=lambda r: (r.get('success') in (1, 1.0, True), r['origin'] != 'port-validation' or 'final' in r['dir'], r.get('finished') or ''), reverse=True)
+    return c[0]
+
+
+def suite_lists(dirs: list[str]) -> dict[str, list[str]]:
+    """task -> the eval lists (efe-rsi suites/*.txt, sirua split lists) it is in."""
+    out = collections.defaultdict(list)
+    for d in dirs:
+        for f in sorted(Path(d).glob('*.txt')):
+            for l in f.read_text().splitlines():
+                l = l.split('#', 1)[0].strip()
+                if l:
+                    out[l.rstrip('/').rsplit('/', 1)[-1]].append(f.stem)
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--registry', required=True)
+    ap.add_argument('--efe', required=True, help='the EFE checkout the registry\'s relative paths are in')
+    ap.add_argument('--suites', nargs='*', default=[], help='dirs of suite .txt lists')
+    ap.add_argument('--runs', required=True, help='scripts/index_runs.py output')
+    ap.add_argument('--efe-site', default=None, help='a checkout of the EFE site (its data/tasks.json: official demos)')
+    ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--efe-demos', action='store_true', help='use the EFE official demos (HF MLL-Lab/embodied-exam-data) as a video source')
+    ap.add_argument('--train-rollouts', action='store_true', help='also show one labelled model rollout per train task')
+    ap.add_argument('--out', default='.')
+    a = ap.parse_args()
+
+    sys.path.insert(0, str(Path(a.registry).resolve().parent))
+    try:
+        import splitreg                                     # verifies the registry's signature
+        reg = splitreg.Registry(json.load(open(a.registry)), a.registry).tasks
+    except ImportError:
+        reg = json.load(open(a.registry))['tasks']
+    regdoc = json.load(open(a.registry))
+    runs_by_task = collections.defaultdict(list)
+    for r in json.load(open(a.runs)):
+        runs_by_task[r['task']].append(r)
+    demos = EfeDemos(a.efe_site)
+    lists = suite_lists(a.suites)
+    out = Path(a.out)
+
+    names = sorted(reg)
+    if a.limit:                                            # the prototype: a spread of benchmarks per split, media first
+        keep = []
+        for sp, _, _ in SPLITS:
+            by_b = collections.defaultdict(list)
+            for n in names:
+                if reg[n]['split'] == sp:
+                    by_b[reg[n]['benchmark']].append(n)
+            for b in by_b:
+                by_b[b].sort(key=lambda n: (not any(r['agent'] == 'oracle' and r.get('video') for r in runs_by_task.get(n, [])),
+                                            not any(r['agent'] not in ('oracle', 'nop', 'probe') for r in runs_by_task.get(n, [])), n))
+            picked, i = [], 0
+            while len(picked) < a.limit and any(len(v) > i for v in by_b.values()):
+                for b in sorted(by_b, key=lambda b: (-len(by_b[b]), b)):      # the biggest suites first
+                    if len(by_b[b]) > i and len(picked) < a.limit:
+                        picked.append(by_b[b][i])
+                i += 1
+            keep += picked
+        names = keep
+
+    rows = {sp: [] for sp, _, _ in SPLITS}
+    plan, stats = [], collections.Counter()
+    for name in names:
+        e = reg[name]
+        sp = e['split']
+        if sp not in rows:
+            continue
+        prov = e.get('provenance') or {}
+        tdir = Path(e['path']) if e['path'].startswith('/') else Path(a.efe) / e['path']
+        toml = read_toml(tdir / 'task.toml')
+        meta, task = toml.get('metadata') or {}, toml.get('task') or {}
+        instr = (tdir / 'instruction.md').read_text(errors='replace') if (tdir / 'instruction.md').is_file() else ''
+        mode = mode_of(name, prov)
+        bench = e['benchmark']
+        demo = demos.find(bench, e.get('variant_of') or name) if (not e['path'].startswith('/') or e.get('variant_of')) else None
+        mine = runs_by_task.get(name, [])
+        if e.get('variant_of'):                            # a cpu_variant: its own runs, else its original's oracle
+            mine = mine + [dict(r, origin=r['origin'] + ':original') for r in runs_by_task.get(e['variant_of'], []) if r['agent'] == 'oracle']
+        twin = twin_of(name, mode)
+
+        media, logrun = None, None
+        r = pick_run(mine, ('oracle',))
+        if r:
+            media, logrun = {'kind': 'oracle', 'src': os.path.join(r['dir'], r['video'])}, r
+        if media is None and a.efe_demos and demo and demo.get('media', {}).get('video'):
+            media = {'kind': 'efe-demo', 'url': demo['media']['video'], 'poster_url': demo['media'].get('poster')}
+        if media is None and twin:
+            r = pick_run(runs_by_task.get(twin, []), ('oracle',))
+            if r:
+                media, logrun = {'kind': 'oracle-twin', 'src': os.path.join(r['dir'], r['video'])}, r
+        if media is None:
+            r = pick_run(mine, ('nop',)) or pick_run(mine, ('probe',))
+            if r:
+                media, logrun = {'kind': 'initial' if r['agent'] == 'nop' else 'probe', 'src': os.path.join(r['dir'], r['video'])}, r
+        if media is None:                                  # an EFE demo of the base instance this task was made from
+            base = prov.get('efe_path') or (prov.get('upstream') or {}).get('efe_task') if isinstance(prov.get('upstream'), dict) or prov.get('efe_path') else None
+            bd = demos.find(bench, base.rstrip('/').rsplit('/', 1)[-1]) if base else (demos.find(bench, prov['base_task']) if prov.get('base_task') else None)
+            if a.efe_demos and bd and bd.get('media', {}).get('video'):
+                media = {'kind': 'efe-demo-base', 'url': bd['media']['video'], 'base': f"{bd['suite']}/{bd['id']}"}
+        model_runs = [x for x in mine if x['agent'] not in ('oracle', 'nop', 'probe')] if sp == 'train' else []
+        rollout = pick_run(model_runs, tuple({x['agent'] for x in model_runs})) if model_runs else None
+        if media is None and rollout:
+            media, logrun = {'kind': 'model', 'src': os.path.join(rollout['dir'], rollout['video']), 'model': rollout.get('model')}, rollout
+            rollout = None
+        if logrun is None:                                 # a demo video, but the logs can still come from an oracle run
+            logrun = pick_run(mine, ('oracle',))
+        if sp != 'train':
+            assert not media or media['kind'] != 'model', name
+            assert not logrun or logrun['agent'] in ('oracle', 'nop', 'probe'), name
+
+        # media file names: by the source's hash, so twins sharing one demo share one file
+        for m in (media, rollout_media := ({'kind': 'model', 'src': os.path.join(rollout['dir'], rollout['video']), 'model': rollout.get('model')}
+                                           if rollout and a.train_rollouts else None)):
+            if m:
+                key = m.get('src') or m.get('url')
+                h = hashlib.sha1(key.encode()).hexdigest()[:12]
+                m['file'], m['poster'] = f'media/{bench}/{h}.mp4', f'media/{bench}/{h}.jpg'
+                plan.append({'file': m['file'], 'poster': m['poster'], 'src': m.get('src'), 'url': m.get('url'), 'kind': m['kind']})
+        stats[(sp, bench, media['kind'] if media else 'none', bool(logrun))] += 1
+
+        site_split = dict((s, c) for s, _, c in SPLITS)[sp]
+        detail_rel = f'data/detail/{site_split}/{name}.json.gz'
+        detail = {
+            'id': name, 'instruction': instr[:20000], 'description': task.get('description'),
+            'toml': {k: meta.get(k) for k in ('task_type', 'simulator', 'robot', 'family', 'dynamics', 'protocol', 'oracle', 'instance_seed', 'expert_time_estimate_hours') if k in meta},
+            'keywords': task.get('keywords'), 'provenance': {k: v for k, v in prov.items() if isinstance(v, (str, int, float)) and k not in ('digest',)},
+            'run': run_logs(logrun) if logrun else None,
+            'rollout_run': run_logs(rollout) if rollout_media else None,
+        }
+        (out / detail_rel).parent.mkdir(parents=True, exist_ok=True)
+        with gzip.open(out / detail_rel, 'wt', compresslevel=9) as f:
+            f.write(scrub(json.dumps(detail, ensure_ascii=False, separators=(',', ':'))))
+
+        rows[sp].append({
+            'id': name, 'bench': bench, 'subset': e['subset'], 'subset_label': SUBSET_LABEL.get(e['subset'].split(':privileged')[0].split(':realtime')[0], e['subset']),
+            'source': prov.get('source'), 'group': e.get('group'), 'skill': e.get('skill'), 'variant_of': e.get('variant_of'), 'twin': twin if twin in reg else None,
+            'mode': mode, 'robot': meta.get('robot') or prov.get('robot') or prov.get('embodiment'), 'simulator': meta.get('simulator'),
+            'family': meta.get('family') or prov.get('family'), 'oracle': meta.get('oracle') or prov.get('oracle'),
+            'title': (demo or {}).get('title') or title_of(name, bench, tdir / 'README.md', instr),
+            'sentence': (demo or {}).get('sentence') if mode != 'privileged' and (demo or {}).get('sentence') else first_para(instr),
+            'lists': sorted(set(lists.get(name, []))),
+            'media': ({'video': media['file'], 'poster': media['poster'], 'kind': media['kind'], 'label': KIND_LABEL[media['kind']], 'model': media.get('model'),
+                       'verdict': verdict(logrun) if media['kind'] in ('oracle', 'oracle-twin') and logrun else None} if media else None),
+            'rollout': ({'video': rollout_media['file'], 'poster': rollout_media['poster'], 'model': rollout_media.get('model'), 'label': KIND_LABEL['model']} if rollout_media else None),
+            'base_demo': media.get('base') if media else None,
+            'has_log': bool(logrun), 'detail': detail_rel,
+        })
+
+    (out / 'data').mkdir(exist_ok=True)
+    splits = []
+    for sp, label, code in SPLITS:
+        rs = rows[sp]
+        by_b = collections.defaultdict(list)
+        for t in rs:
+            by_b[t['bench']].append(t)
+        all_sp = [n for n, e in reg.items() if e['split'] == sp]
+        splits.append({
+            'id': code, 'registry_split': sp, 'label': label, 'note': SPLIT_NOTE[sp], 'tasks': len(rs), 'tasks_registry': len(all_sp),
+            'groups': len({reg[n].get('group') or n for n in all_sp}), 'suites_registry': len({reg[n]['benchmark'] for n in all_sp}),
+            'suites': [{'id': b, 'tasks': len(ts), 'with_video': sum(1 for t in ts if t['media']), 'with_log': sum(1 for t in ts if t['has_log']),
+                        'kinds': dict(collections.Counter(t['media']['kind'] if t['media'] else 'none' for t in ts)),
+                        'robots': sorted({t['robot'] for t in ts if t['robot']}), 'modes': sorted({t['mode'] for t in ts}),
+                        'subsets': sorted({t['subset_label'] for t in ts})} for b, ts in sorted(by_b.items())],
+            'lists': sorted({l for t in rs for l in t['lists']}),
+        })
+        json.dump(rs, open(out / f'data/tasks-{code}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+    benches = {}
+    if a.efe_site and Path(a.efe_site, 'data/exam.json').is_file():
+        for su in json.load(open(Path(a.efe_site, 'data/exam.json'))).get('suites', []):
+            benches[su['id']] = {'name': su.get('name'), 'code': su.get('code'), 'blurb': su.get('blurb'), 'simulator': su.get('simulator')}
+    benches.update({k: v for k, v in EXTRA_BENCHES.items() if k not in benches})
+    json.dump({
+        'name': 'EFE-RL splits', 'benches': benches, 'about': 'The train / dev / test task splits of sirua (EFE-RL), for expert review of task quality. Not the official Embodied First Exam.',
+        'registry': {'created': regdoc.get('created'), 'content_sha256': regdoc.get('content_sha256'), 'efe_commit': regdoc.get('efe_commit'),
+                     'split_seed': regdoc.get('split_seed'), 'tasks': len(reg)},
+        'built': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'prototype': bool(a.limit), 'efe_demos': a.efe_demos, 'kinds': KIND_LABEL, 'splits': splits,
+    }, open(out / 'data/site.json', 'w'), ensure_ascii=False, indent=1)
+    (out / 'build').mkdir(exist_ok=True)
+    json.dump(plan, open(out / 'build/media_plan.json', 'w'), indent=0)
+    json.dump({'|'.join(map(str, k)): v for k, v in stats.items()}, open(out / 'build/availability.json', 'w'), indent=0)
+    print(f'{sum(len(v) for v in rows.values())} tasks; media plan {len(plan)} entries ({len({p["file"] for p in plan})} files)')
+
+
+if __name__ == '__main__':
+    main()

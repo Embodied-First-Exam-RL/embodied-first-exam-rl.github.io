@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Make the built site public-safe, in place (run after `make data && make media`).
+
+1. Drops every task that needs RT cores (Isaac Sim / OmniGibson RTX rendering): the RTX-only EFE core benchmarks.
+   Their MuJoCo 4 ports and CPU-render variants stay. Rule: every task on the site must run without RT cores.
+2. Drops model rollouts (output of our own deployed model): the `run` / `rollout_run` logs whose agent is a model,
+   and their videos. Only oracle / probe / no-op runs and initial-state videos remain.
+3. Deletes media files no longer referenced, rewrites data/media.json and the per-bench lists in site.json.
+
+Idempotent. Prints what it removed.
+"""
+import argparse
+import gzip
+import json
+from pathlib import Path
+
+# EFE core benchmarks whose original sim service needs RTX (docs/rtx_tasks_audit.md in the efe-rl repo).
+# Matched on the task's simulator field, so MuJoCo ports of these benchmarks (simulator 'mujoco-4.0.1 (robodojo port)',
+# 'robolab-mujoco4', ...) are kept.
+RTX_SIMS = {'robodojo', 'robolab', 'yamlab', 'embodiedswe', 'ambench', 'maniguard', 'ispatialgym', 'behavior', 'roboarc'}
+NON_RTX_SUBSETS = {'cpu_variant', 'mujoco_port'}   # ports / variants that replace the RTX originals
+# Fail closed: only these run / media kinds may be published; anything else (a model agent, an unknown kind) is removed.
+SAFE_AGENTS = {'oracle', 'probe', 'nop', 'noop'}
+SAFE_MEDIA_KINDS = {'oracle', 'oracle-twin', 'initial', 'probe', 'efe-demo', 'efe-demo-base'}
+
+
+def needs_rtx(t: dict) -> bool:
+    base = (t.get('subset') or '').split(':')[0]
+    if base in NON_RTX_SUBSETS:
+        return False
+    return base == 'test_rtx' or (t.get('simulator') or '').lower() in RTX_SIMS
+
+
+def unsafe_run(run) -> bool:
+    return run is not None and not (isinstance(run, dict) and run.get('agent') in SAFE_AGENTS
+                                    and not str(run.get('origin', '')).startswith('model'))
+
+
+def unsafe_media(m) -> bool:
+    return m is not None and not (isinstance(m, dict) and m.get('kind') in SAFE_MEDIA_KINDS and not m.get('model'))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--root', default='.')
+    a = ap.parse_args()
+    root = Path(a.root)
+    dropped_rtx, dropped_model = 0, 0
+    kept_media = set()
+    for sp in ('train', 'dev', 'test'):
+        p = root / f'data/tasks-{sp}.json'
+        tasks = json.loads(p.read_text())
+        out = []
+        for t in tasks:
+            det = root / t['detail'] if t.get('detail') else None
+            if needs_rtx(t):
+                dropped_rtx += 1
+                if det and det.exists():
+                    det.unlink()
+                continue
+            for k in ('media', 'rollout'):
+                m = t.get(k)
+                if unsafe_media(m):
+                    t[k] = None
+                    dropped_model += 1
+            if det and det.exists():
+                with gzip.open(det, 'rt') as f:
+                    d = json.load(f)
+                changed = False
+                for k in ('run', 'rollout_run'):
+                    if unsafe_run(d.get(k)):
+                        d[k] = None
+                        changed = True
+                if changed:
+                    with gzip.open(det, 'wt') as f:
+                        json.dump(d, f, separators=(',', ':'))
+                    if not d.get('run') and not d.get('rollout_run'):
+                        t['has_log'] = False
+            for k in ('media', 'rollout', 'base_demo'):
+                m = t.get(k)
+                if isinstance(m, dict):
+                    kept_media.update(v for v in (m.get('video'), m.get('poster')) if v)
+            out.append(t)
+        p.write_text(json.dumps(out, separators=(',', ':')))
+    # media
+    mj = root / 'data/media.json'
+    media = json.loads(mj.read_text())
+    removed = 0
+    for f in sorted((root / 'media').rglob('*')):
+        if f.is_file() and str(f.relative_to(root)) not in kept_media:
+            f.unlink()
+            removed += 1
+    mj.write_text(json.dumps({k: v for k, v in media.items() if k in kept_media}, separators=(',', ':')))
+    for d in sorted((root / 'media').glob('*'), reverse=True):
+        if d.is_dir() and not any(d.iterdir()):
+            d.rmdir()
+    # site.json: drop benches with no remaining task
+    sj = root / 'data/site.json'
+    site = json.loads(sj.read_text())
+    present = set()
+    for sp in ('train', 'dev', 'test'):
+        present |= {t['bench'] for t in json.loads((root / f'data/tasks-{sp}.json').read_text())}
+    if isinstance(site.get('benches'), dict):
+        site['benches'] = {k: v for k, v in site['benches'].items() if k in present}
+    site['kinds'] = {k: v for k, v in site.get('kinds', {}).items() if k in SAFE_MEDIA_KINDS}
+    # recompute the per-split counts from the filtered task lists (same fields build_data.py writes)
+    for spl in site.get('splits', []):
+        ts = json.loads((root / f"data/tasks-{spl['id']}.json").read_text())
+        spl['tasks'] = len(ts)
+        spl['groups'] = len({t.get('group') or t['id'] for t in ts})
+        by_b = {}
+        for t in ts:
+            by_b.setdefault(t['bench'], []).append(t)
+        old = {x['id']: x for x in spl.get('suites', [])}
+        new = []
+        for b, bt in sorted(by_b.items()):
+            e = dict(old.get(b, {'id': b}))
+            e.update(tasks=len(bt), with_video=sum(1 for t in bt if t.get('media')), with_log=sum(1 for t in bt if t.get('has_log')))
+            kinds = {}
+            for t in bt:
+                k = (t.get('media') or {}).get('kind') or 'none'
+                kinds[k] = kinds.get(k, 0) + 1
+            e['kinds'] = kinds
+            e['subsets'] = sorted({t['subset_label'] for t in bt})
+            new.append(e)
+        spl['suites'] = new
+    if isinstance(site.get('registry'), dict):
+        site['registry']['tasks_public'] = sum(s['tasks'] for s in site.get('splits', []))
+    sj.write_text(json.dumps(site, separators=(',', ':')))
+    print(f'dropped RTX tasks: {dropped_rtx}; model rollouts removed: {dropped_model}; media files removed: {removed}')
+
+
+if __name__ == '__main__':
+    main()
