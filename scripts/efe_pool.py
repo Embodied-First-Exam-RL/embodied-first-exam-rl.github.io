@@ -28,6 +28,8 @@ def main() -> None:
     ap.add_argument('--frontier-store', default='', help='optional: per_task_frontier (efe-rl sft.per_task frontier): '
                     'frontier runs, used only for tasks without an EFE-pool rollout, in --frontier-order')
     ap.add_argument('--frontier-order', nargs='*', default=['claude_code-opus_5_5_efereg-high', 'codex-gpt6_2_sol_efereg-high'])
+    ap.add_argument('--check-urls', action='store_true', help='HEAD every pool video URL; a dead one (e.g. a file removed '
+                    'from the efe-sync dataset) is dropped, so a frontier run can fill the task instead')
     ap.add_argument('--out', default=os.path.expanduser('~/.cache/efe-rl-site/efe_pool.json'))
     a = ap.parse_args()
     tasks: dict[str, dict] = {}
@@ -51,6 +53,28 @@ def main() -> None:
                 tasks.setdefault(r['task_v1'], {})['opus'] = {
                     'url': v['url'], 'poster_url': v.get('poster_url'), 'run': r['run'], 'verdict': r.get('verdict'),
                     'model': r.get('model'), 'effort': r.get('effort'), 'harness': r.get('harness'), 'traj': str(traj)}
+    if a.check_urls:                                  # dead URLs out before the frontier fill
+        import concurrent.futures as cf
+        import urllib.request
+
+        def alive(u):
+            for _ in range(3):
+                try:
+                    req = urllib.request.Request(u, method='HEAD')
+                    with urllib.request.urlopen(req, timeout=30) as r:
+                        return r.status < 400
+                except urllib.error.HTTPError as e:
+                    if e.code in (404, 410, 403):
+                        return False
+                except Exception:
+                    pass
+            return True                               # unknown (network): keep, the media step drops it if it fails
+        ent = [(k, v['opus']['url']) for k, v in tasks.items() if v.get('opus', {}).get('url')]
+        with cf.ThreadPoolExecutor(8) as ex:
+            dead = [k for (k, _), ok in zip(ent, ex.map(lambda e: alive(e[1]), ent)) if not ok]
+        for k in dead:
+            tasks[k].pop('opus')
+        print(f'{len(dead)} pool video URLs dead (dropped): ' + ', '.join(sorted(dead)[:10]) + (' ...' if len(dead) > 10 else ''))
     # frontier runs (efe_eval --frontier on our registry): at most one third-party rollout per task, the EFE pool first,
     # then the runs in --frontier-order; the video is a local file (build_data checks it is under the frontier roots)
     if a.frontier_store:
