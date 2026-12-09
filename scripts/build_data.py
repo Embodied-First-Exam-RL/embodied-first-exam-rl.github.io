@@ -474,6 +474,7 @@ def main() -> None:
                          'verdict': 'success' if rollout.get('success') in (1, 1.0, True) else 'fail'} if rollout_media else None),
             'opus_rollout': ({'video': opus_media['file'], 'poster': opus_media['poster'], 'opus': True, 'run': opus['run'],
                               'label': pool_label(opus), 'model_name': POOL_MODELS[opus['model']],
+                              'images_elided': opus.get('images_elided') is True,
                               'verdict': 'success' if opus.get('verdict') == 'success' else 'fail'} if opus_media else None),
             'base_demo': media.get('base') if media else None,
             'has_log': bool(logrun), 'detail': detail_rel,

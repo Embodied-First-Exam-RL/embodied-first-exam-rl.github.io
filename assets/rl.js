@@ -73,13 +73,14 @@ function rolloutOf(sp, t) {
   return { verdict: r.verdict === 'success' ? 'success' : 'fail', videoUrl: HF.base + h.video, posterUrl: HF.base + h.poster };
 }
 /** A task's EFE-pool model rollout (Opus 5.5 where on record, labelled with its model and harness; approved runs only, kept by public_filter.py and redacted). */
+const ELIDED_NOTE = 'Harness deviation: older screenshots elided by harness (provider 50-image limit).';
 const POOL_LABEL_RE = /^([A-Z0-9][A-Z0-9 .-]{1,30}) ROLLOUT — [A-Za-z ()-]{2,40}, (low|medium|high|xhigh) effort, an attempt, not a reference solution$/;
 function opusOf(sp, t) {
   const r = t?.opus_rollout, h = HF?.opus_rollouts?.[sp]?.[t?.id];
   const m = typeof r?.label === 'string' ? r.label.match(POOL_LABEL_RE) : null;
   if (!r || r.opus !== true || r.base || r.model || !h || !m) return null;
   const name = m[1].toLowerCase().replace(/(^|[ -])([a-z])/g, (x) => x.toUpperCase());
-  return { verdict: r.verdict === 'success' ? 'success' : 'fail', label: r.label, name, videoUrl: HF.base + h.video, posterUrl: HF.base + h.poster };
+  return { verdict: r.verdict === 'success' ? 'success' : 'fail', label: r.label, name, elided: r.images_elided === true, videoUrl: HF.base + h.video, posterUrl: HF.base + h.poster };
 }
 function coverOf(cov, sp, b) {
   const c = cov.covers?.[sp]?.[b];
@@ -426,7 +427,7 @@ async function taskPage(site) {
       <p class="vlabel">The base model's attempt in this task, as the verifier graded it (${ro.verdict}). Its logs are below, redacted.</p></section>` : ''; })()}
     ${(() => { const op = opusOf(SPLIT, t); return op ? `<section class="rl-rollout" aria-label="${esc(op.name)} rollout">
       <h3>${esc(op.name)} rollout <span class="pill ${op.verdict === 'success' ? 'log' : 'fail'}">verifier: ${op.verdict}</span></h3>
-      <p class="rl-rollout-label">${esc(op.label)}</p>
+      <p class="rl-rollout-label">${esc(op.label)}</p>${op.elided ? `<p class="rl-rollout-label">${esc(ELIDED_NOTE)}</p>` : ''}
       <div class="media"><video src="${esc(op.videoUrl)}" poster="${esc(op.posterUrl)}" controls muted loop playsinline preload="none" data-ph="${esc(benchCode(site, t.bench))}"></video></div>
       <p class="vlabel">${esc(op.name)}'s attempt in this task, from the Embodied First Exam evaluation pool, as the verifier graded it (${op.verdict}). Its tool calls are below, redacted.</p></section>` : ''; })()}
     <h3>About the task</h3><table class="facts-table"><tbody>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>

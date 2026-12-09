@@ -72,7 +72,8 @@ def main() -> None:
                         continue
                     tasks.setdefault(r['task_v1'], {})['opus'] = {
                         'src': v['path'], 'run': r['run'], 'verdict': r.get('verdict'), 'model': r.get('model'),
-                        'effort': r.get('effort'), 'harness': r.get('harness'), 'traj': str(traj), 'frontier': True}
+                        'effort': r.get('effort'), 'harness': r.get('harness'), 'traj': str(traj), 'frontier': True,
+                        'images_elided': int(r.get('images_elided') or 0) > 0}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps({'note': 'EFE-pool videos per task for the EFE-RL site (scripts/efe_pool.py); kept outside the repo',
                                        'tasks': tasks}, indent=0))
