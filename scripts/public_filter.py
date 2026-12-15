@@ -279,6 +279,18 @@ def main() -> None:
                 e.pop('h100', None)
             new.append(e)
         spl['suites'] = new
+        # decision 87b: per suite and split, k/n tasks ready and m/n oracle ready (one task = its mode dirs, keyed by base(t) =
+        # (bench, base name) as above; every mode dir of a task carries the same task-level labels, build_data.readiness_of)
+        def rd_counts(rows):
+            per = {}
+            for t in rows:
+                if isinstance(t.get('readiness'), dict):
+                    per[base(t)] = t['readiness']
+            return {'tasks': len({base(t) for t in rows}), 'labelled': len(per), 'task_ready': sum(1 for v in per.values() if v.get('task_ready') is True),
+                    'oracle_ready': sum(1 for v in per.values() if v.get('oracle_ready') is True)}
+        for e in spl['suites']:
+            e['readiness'] = rd_counts(by_b.get(e['id'], []))
+        spl['readiness'] = rd_counts(ts)
     site['public_filtered'] = True   # covers.py / hf_media.py refuse data that has not been through this script
     if isinstance(site.get('registry'), dict):
         site['registry']['tasks_public'] = sum(s['tasks'] for s in site.get('splits', []))

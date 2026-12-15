@@ -198,6 +198,99 @@ RULES = ('train/dev: pool + standard + oracle 1 / nop 0 from normally finished t
          'video = that oracle trial only')
 
 
+# decision 87 / 87a / 87b: the per-task "task ready" / "oracle ready" labels. Test: from the registry alone, computed as the
+# sprint's numbers.py does; train / dev: from this gate's own rows (published or decision-74
+# ready on S1 / S2, and its oracle trial). Only booleans and mode names reach the site (no form names, reasons or services).
+RD_MODES = ('privileged', 'realtime', 'standard')
+RD_SUFFIX = re.compile(r'-(standard|privileged|realtime)$')    # the pages' baseOf(): one card = one base name per suite
+
+
+def _rd_mode(name: str) -> str:
+    return next((m for m in RD_MODES if name.endswith('-' + m)), 'standard')
+
+
+def _rd_service_ok(e: dict) -> bool:
+    svc = str(((e.get('provenance') or {}).get('migration') or {}).get('service') or '')
+    return svc.startswith('S1 MuJoCo 4') or svc.startswith('S2 Newton')
+
+
+def _rd_has_oracle(e: dict) -> bool:
+    m = (e.get('provenance') or {}).get('migration') or {}
+    return any(isinstance(m.get(k), dict) and m[k].get('reward') in (1, 1.0, '1') for k in ('oracle', 'oracle_resolve', 'oracle_own'))
+
+
+def registry_readiness(reg: dict) -> dict:
+    """Decision 87b per test core task (numbers.py): task ready = every mode dir has a registered core form on S1 MuJoCo 4 /
+    S2 Newton, not stale, no qa_hold; oracle ready = every mode dir has such a form with its own oracle (reward 1).
+    -> {task: {'modes': {mode: {'ready', 'oracle', 'dir'}}, 'task_ready', 'oracle_ready'}}"""
+    cores = {k: v for k, v in sorted(reg.items()) if v.get('split') == 'test' and not v.get('core_form') and not v.get('variant_of')}
+    if (nv := sum(1 for v in reg.values() if v.get('split') == 'test' and not v.get('core_form') and v.get('variant_of'))):
+        print(f'decision 87b: WARNING {nv} test variants (variant_of, not core_form) left out; numbers.py would count them')
+    forms = collections.defaultdict(list)
+    for k, e in reg.items():
+        if e.get('split') == 'test' and e.get('core_form'):
+            v, core = e.get('variant_of'), e.get('core_of')
+            md = v if v in cores else (f'{core}-{_rd_mode(k)}' if core and f'{core}-{_rd_mode(k)}' in cores else
+                                       core if core in cores else None)
+            if md:
+                forms[md].append(e)
+    info = {}
+    for md in cores:
+        ok = [e for e in forms.get(md, []) if _rd_service_ok(e) and not ((e.get('provenance') or {}).get('stale')
+                                                                         or (e.get('provenance') or {}).get('qa_hold'))]
+        info[md] = {'ready': bool(ok), 'oracle': any(_rd_has_oracle(e) for e in ok), 'dir': md}
+    tasks = collections.defaultdict(dict)
+    for md, e in cores.items():
+        t, m = e.get('core_of') or RD_SUFFIX.sub('', md), _rd_mode(md)
+        if m in tasks[t]:
+            print(f'decision 87b: WARNING {t} has two {m} mode dirs ({tasks[t][m]}, {md}); numbers.py keeps the later')
+        tasks[t][m] = md
+    return {t: {'modes': {m: info[md] for m, md in sorted(mm.items())}, 'task_ready': all(info[md]['ready'] for md in mm.values()),
+                'oracle_ready': all(info[md]['oracle'] for md in mm.values())} for t, mm in sorted(tasks.items())}
+
+
+def per_task_file(path: str, data_repo: str, regdoc: dict) -> dict | None:
+    """The registrar's published numbers.py --per-task --json output, only if it was computed from this
+    very registry (its efe-rl-data commit's splits/registry.json has the same content_sha256); else None."""
+    want = regdoc.get('content_sha256')
+    try:
+        doc = json.loads(Path(path).read_text())
+        rev = str((doc.get('summary') or {}).get('registry') or '')
+        if not want or not re.fullmatch(r'[0-9a-f]{7,40}', rev) or not data_repo or not isinstance(doc.get('tasks'), dict):
+            return None
+        raw = subprocess.run(['git', '-C', data_repo, 'show', f'{rev}:splits/registry.json'], capture_output=True, check=True,
+                             timeout=120).stdout
+        if json.loads(raw).get('content_sha256') != want:
+            return None
+        doc['summary']['registry'] = rev
+        return doc
+    except (OSError, ValueError, TypeError, AttributeError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return None
+
+
+def gate_readiness(out: dict, reg: dict, sp: str) -> dict:
+    """Train / dev: per (benchmark, base name) over the listed rows. A mode dir is ready when this gate publishes it or finds
+    it ready (decision 74) on S1 / S2; its oracle is ready when it is also published on its own oracle trial. Listed rows =
+    the decision-67 'show' rows, or the published ones in a build without --show-all (the rows the site lists)."""
+    tasks = collections.defaultdict(lambda: collections.defaultdict(list))
+    listed = set()
+    for name, r in out.items():                          # every mode dir of the split counts (an unlisted one as itself)
+        if r.get('split') != sp:
+            continue
+        if r.get('show') if 'show' in r else r.get('publish'):
+            listed.add(f"{r['bench']}|{RD_SUFFIX.sub('', name)}")
+        ready = bool((r.get('publish') or r.get('ready')) and str(r.get('service') or '').startswith(('S1 ', 'S2 ')))
+        m = mode_of(name, reg[name].get('provenance') or {}, reg[name].get('subset') or '')
+        tasks[f"{r['bench']}|{RD_SUFFIX.sub('', name)}"][m].append((ready, ready and bool(r.get('publish') and r.get('oracle'))))
+    res = {}
+    for k, mm in sorted(tasks.items()):
+        if k not in listed:
+            continue
+        modes = {m: {'ready': all(x[0] for x in v), 'oracle': all(x[1] for x in v)} for m, v in sorted(mm.items())}
+        res[k] = {'modes': modes, 'task_ready': all(x['ready'] for x in modes.values()), 'oracle_ready': all(x['oracle'] for x in modes.values())}
+    return res
+
+
 REF_LINE = re.compile(r'^\s*reference\s*=\s*"mj4-opus-recorded \([^"\n]*\)"\s*$')   # decision 55a: added after part of the trials
 
 
@@ -291,6 +384,8 @@ def main() -> None:
                     '(hidden: video-QA stale, core forms, test variants, non-core test, sirua-tb); videos only from service trials, '
                     'badges otherwise')
     ap.add_argument('--answer-hiding', default='', help='answer_leak_tasks.json (badge_tasks: "answer hiding pending")')
+    ap.add_argument('--per-task', default='', help='decision 87b: the registrar\'s numbers.py --per-task JSON (used only if made from '
+                    'this registry, checked through --data\'s git); without it the gate computes the same from the registry')
     ap.add_argument('--carry-archive', default='', help='MJ4 migration archive of pre-re-base variants (<dir>/<stamp>/<name>)')
     ap.add_argument('--efe-old-repo', default='', help='EFE repo read with git archive only')
     ap.add_argument('--rebase-check', default='', help='efe_rebase.py (sim_unify/mj4) for the MJ4 diff whitelist')
@@ -1040,11 +1135,51 @@ def main() -> None:
                 badges.append('answer hiding pending')
             row['badges'] = badges
 
+    # decision 87b labels: test from the registry (the registrar's per_task.json when made from this registry), train / dev
+    # from the rows above
+    rd_test, rd_basis = registry_readiness(reg), 'registry (numbers.py rules, computed by the gate)'
+    pt = per_task_file(a.per_task, a.data, regdoc) if a.per_task else None
+    if pt is not None:
+        try:
+            ext = {t: {'modes': {m: {'ready': x.get('ready') is True, 'oracle': x.get('oracle') is True, 'dir': x.get('dir')}
+                                 for m, x in sorted(v['modes'].items())},
+                       'task_ready': v.get('task_ready') is True, 'oracle_ready': v.get('oracle_ready') is True}
+                   for t, v in pt['tasks'].items()}
+            if any(not v['modes'] or v['task_ready'] != all(x['ready'] for x in v['modes'].values())
+                   or v['oracle_ready'] != all(x['oracle'] for x in v['modes'].values()) for v in ext.values()):
+                raise ValueError('task-level labels inconsistent with the modes')
+        except (AttributeError, KeyError, TypeError, ValueError) as x:
+            print(f'decision 87b: per_task.json unreadable ({type(x).__name__}: {x}): not used')
+            ext = None
+        if ext is not None:
+            same_dirs = bool(ext) and set(ext) == set(rd_test) and all(
+                set(ext[t]['modes']) == set(rd_test[t]['modes']) and all(ext[t]['modes'][m]['dir'] == rd_test[t]['modes'][m]['dir'] for m in ext[t]['modes'])
+                for t in ext)
+            diff = sorted(t for t in set(ext) | set(rd_test) if ext.get(t) != rd_test.get(t))
+            print(f"decision 87b: per_task.json (efe-rl-data {pt['summary']['registry'][:10]}) is from this registry; "
+                  f"{len(diff)} tasks differ from the gate's own computation{': ' + ', '.join(diff[:5]) if diff else ''}")
+            if same_dirs:
+                rd_test, rd_basis = ext, f"registry (registrar per_task.json, efe-rl-data {pt['summary']['registry'][:10]})"
+            else:
+                print('decision 87b: per_task.json covers other tasks / mode dirs than this registry: not used')
+    elif a.per_task:
+        print('decision 87b: per_task.json is missing or from another registry: computed from this registry instead')
+    readiness = {'test': {'basis': rd_basis, 'tasks': rd_test,
+                          'mode_dirs': {x['dir']: t for t, v in rd_test.items() for x in v['modes'].values()}},
+                 'train': {'basis': 'gate rows (published or decision-74 ready on S1 / S2; own oracle trial)', 'tasks': gate_readiness(out, reg, 'train')},
+                 'val': {'basis': 'gate rows (published or decision-74 ready on S1 / S2; own oracle trial)', 'tasks': gate_readiness(out, reg, 'val')}}
+    if core is not None and (extra := sorted(set(rd_test) - core)):
+        print(f'decision 87b: WARNING {len(extra)} labelled test tasks are not in core_set.toml, e.g. {extra[:3]}')
+    for sp, v in readiness.items():
+        n = len(v['tasks'])
+        print(f"decision 87b {sp}: task ready {sum(x['task_ready'] for x in v['tasks'].values())}/{n}, "
+              f"oracle ready {sum(x['oracle_ready'] for x in v['tasks'].values())}/{n} [{v['basis']}]")
+
     seen = sorted({i for r in out.values() for i in (r.get('images') or {})})
     image_table = {i: {'service': IMAGE_SERVICE.get(i, ('unknown',))[0],
                        'engine': IMAGE_SERVICE.get(i, (None, 'not in the image table: held'))[1]} for i in seen}
     Path(a.out).write_text(json.dumps({'rules': RULES, 'image_service': image_table, 'registry_sha256': regdoc.get('content_sha256'),
-                                       'pools': {sp: pools[sp].get('registry_sha256') for sp in pools}, 'tasks': out}, indent=0))
+                                       'pools': {sp: pools[sp].get('registry_sha256') for sp in pools}, 'readiness': readiness, 'tasks': out}, indent=0))
     c = collections.Counter((r['split'], r['bench'], f"publish ({r['service']})" if r['publish'] else r['reason']) for r in out.values())
     for i, v in image_table.items():
         print(f"  image {i}: {v['service']}  [{v['engine']}]")

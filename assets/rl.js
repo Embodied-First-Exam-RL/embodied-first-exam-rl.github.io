@@ -184,6 +184,26 @@ function simOf(site, b, sims) {
   if (port && up && !/mujoco 4/i.test(up)) return { main: 'MuJoCo 4 port', sub: `upstream: ${up}`, port: true };
   return { main: up || sims.join(', '), sub: '', port: false };
 }
+/** Decision 87b: a task's two labels, the same on each of its mode dirs (build_data.readiness_of): "task ready" = every mode
+ * of the task is ready (the missing modes named when not), "oracle ready" = every mode has its own oracle (shown per mode). */
+const RD_TASK_TITLE = 'Task ready: every mode of this task (standard and privileged; realtime where it has one) is ready';
+const RD_ORACLE_TITLE = 'Oracle ready: every mode of this task has its own oracle (a scripted solution that passes the verifier)';
+function rdModes(t) {
+  const r = t?.readiness;
+  return r && typeof r === 'object' && r.modes && typeof r.modes === 'object' ? MODES.filter((m) => r.modes[m]) : [];
+}
+function readyPills(t) {
+  const r = t?.readiness, ms = rdModes(t);
+  if (!ms.length) return '';
+  const miss = ms.filter((m) => r.modes[m].ready !== true);
+  const tr = r.task_ready === true ? `<span class="pill ok rd" title="${esc(RD_TASK_TITLE)}">task ready ✓</span>`
+    : `<span class="pill fail rd" title="${esc(RD_TASK_TITLE)}">task ready ✗${miss.length ? ` · ${esc(miss.join(', '))} not ready` : ''}</span>`;
+  const or = `<span class="pill ${r.oracle_ready === true ? 'ok' : 'fail'} rd" title="${esc(RD_ORACLE_TITLE)}">oracle ready ${r.oracle_ready === true ? '✓' : '✗'} · ${ms.map((m) => `${esc(m)} ${r.modes[m].oracle === true ? '✓' : '✗'}`).join(' · ')}</span>`;
+  return tr + or;
+}
+/** "k/n tasks ready, m/n oracle ready" for a suite or a split (scripts/public_filter.py counts). */
+const rdLine = (x) => { const r = x?.readiness; return r && Number.isFinite(r.tasks) && r.labelled > 0
+  ? `${int(r.task_ready)}/${int(r.tasks)} tasks ready, ${int(r.oracle_ready)}/${int(r.tasks)} oracle ready${r.labelled < r.tasks ? ` (${int(r.tasks - r.labelled)} not labelled)` : ''}` : ''; };
 const robotsLine = (rs) => (rs.length > 1 ? `${rs[0]} and ${rs.length - 1} more` : rs[0] || '');
 const nameTag = (b, sim) => (b === 'sirua-tb' ? '<span class="name-tag"><i aria-hidden="true">✦</i>task builder</span>' : sim.port ? '<span class="name-tag port"><i aria-hidden="true">✦</i>MuJoCo 4 port</span>' : '');
 
@@ -194,7 +214,7 @@ function suiteCard(site, cov, sp, s) {
   return `<a class="suite-card" href="${esc(suiteUrl(sp, s.id))}">
     <div class="media">${c ? `${img(c.imgUrl, benchCode(site, s.id))}<video muted loop playsinline preload="none" data-src="${esc(c.videoUrl)}" aria-hidden="true"></video>` : placeholder(benchCode(site, s.id))}${splitTag(sp)}</div>
     <div class="body"><h4>${esc(benchName(site, s.id))}${nameTag(s.id, sim)}${h100Tag(s.h100)}</h4><p>${esc(b.blurb || s.subsets.join(' · '))}</p>
-      <div class="meta">${plural(s.tasks, 'task')} · ${int(s.with_video)} with video · ${int(s.with_log)} with logs${s.robots.length ? ` · ${esc(robotsLine(s.robots))}` : ''}</div></div></a>`;
+      <div class="meta">${plural(s.tasks, 'task')} · ${int(s.with_video)} with video · ${int(s.with_log)} with logs${s.robots.length ? ` · ${esc(robotsLine(s.robots))}` : ''}</div>${rdLine(s) ? `<div class="meta rd-line">${esc(rdLine(s))}</div>` : ''}</div></a>`;
 }
 const suiteOrder = (site, cov, sp) => (a, b) => (!!cov.covers?.[sp]?.[b.id] - !!cov.covers?.[sp]?.[a.id]) || benchName(site, a.id).localeCompare(benchName(site, b.id));
 
@@ -275,7 +295,7 @@ function suitesPage(site, cov) {
   $('#suites').innerHTML = site.splits.map((sp) => {
     const h100 = sp.suites.some((x) => x.h100) ? '; tasks of RTX-only suites verified on H100 are marked “runs on H100”' : ` (${int(sp.tasks)} of the registry’s ${int(sp.tasks_registry)})`;
     const note = (GROUP_NOTE[sp.id] || esc(sp.note)).replace('{H100}', h100);
-    return `<div class="suite-group" id="${esc(sp.id)}"><h3 class="sg-head">${esc(sp.label)} suites<small>${plural(sp.suites.length, 'suite')} · ${plural(sp.tasks, 'task')}</small></h3>
+    return `<div class="suite-group" id="${esc(sp.id)}"><h3 class="sg-head">${esc(sp.label)} suites<small>${plural(sp.suites.length, 'suite')} · ${plural(sp.tasks, 'task')}${rdLine(sp) ? ` · ${esc(rdLine(sp))}` : ''}</small></h3>
       <p class="sg-note">${note}</p>
       <div class="suite-grid">${[...sp.suites].sort(suiteOrder(site, cov, sp.id)).map((x) => suiteCard(site, cov, sp.id, x)).join('')}</div></div>`;
   }).join('');
@@ -319,6 +339,7 @@ async function suitePage(site, cov) {
     ['Robot', esc(s.robots.join(', '))],
     ['Modes', modeCount.map(([m, n]) => `${modePill(m)} <span class="dim">${n}</span>`).join(' ')],
     ['Tasks', `${plural(s.tasks, 'task')} · ${int(s.with_video)} with video · ${int(s.with_log)} with logs`],
+    rdLine(s) ? ['Readiness', `<b>${esc(rdLine(s))}</b>`] : null,
     ['Subsets', esc(s.subsets.join(' · '))],
     s.h100 ? ['GPU', esc(H100_NOTE)] : null,
     ['Cover', coverTask ? `${esc(KIND[c.kind] || c.kind)} video of <a class="link" href="${esc(taskUrl(SPLIT, coverTask))}">${esc(shortTitle(coverTask.title))}</a>` : '<span class="dim">no video in this split yet</span>'],
@@ -336,7 +357,7 @@ async function suitePage(site, cov) {
       <div class="cover frame">${c ? `<video src="${esc(c.videoUrl)}" poster="${esc(c.imgUrl)}" muted loop${STILL ? ' controls' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, id))}"></video>` : placeholder(benchCode(site, id))}</div>
       <table class="facts-table"><tbody>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>
     </div></div></header>
-    <section class="section band"><div class="sec-head"><div class="sec-title"><h2>Tasks</h2><p>${plural(groupModes(tasks, SPLIT).length, 'task')} (${int(tasks.length)} mode dirs) · open one for its video, instruction, facts and run logs</p></div></div>
+    <section class="section band"><div class="sec-head"><div class="sec-title"><h2>Tasks</h2><p>${plural(groupModes(tasks, SPLIT).length, 'task')} (${int(tasks.length)} mode dirs)${rdLine(s) ? ` · <b>${esc(rdLine(s))}</b>` : ''} · open one for its video, instruction, facts and run logs</p></div></div>
       <div class="suite-tfilters" id="toolbar"></div><div id="tasks"></div></section>`;
   taskGrid(site, sp, tasks);
 }
@@ -382,7 +403,7 @@ function taskGrid(site, sp, modeDirs) {
     return `<a class="task-card" href="${esc(taskUrl(sp.id, t))}">
       <div class="media">${m ? `${img(m.posterUrl, benchCode(site, t.bench))}<video muted loop playsinline preload="none" data-src="${esc(m.videoUrl)}" aria-hidden="true"></video><span class="watch-mark k-${esc(m.kind)}">▶ ${esc(KIND[m.kind])}</span>` : placeholder('', 'no video yet')}${codeMark(site, t.bench)}${t.h100 ? '<span class="core-mark h100" title="' + esc(H100_NOTE + (t.h100_via === 'twin' ? ' Verified via its standard twin.' : '')) + '">H100</span>' : ''}</div>
       <div class="body"><h4 title="${esc(t.title)}">${esc(shortTitle(t.title))}</h4><p class="t-sentence">${esc(t.sentence)}</p>
-        <div class="t-pills">${g.members.length > 1 ? `<span class="pill" title="Modes available">${modesLine(g.members)}</span>` : modePill(t.mode)}${Array.isArray(t.badges) ? badgePills(t) : (t.nop_pending === true ? '<span class="pill fail" title="Validation incomplete: the no-op (do-nothing) check is still pending">nop pending</span>' : '')}${t.has_log ? '<span class="pill log">log</span>' : ''}${rolloutOf(sp.id, t) ? `<span class="pill base" title="${esc(BASE_LABEL)}">base: ${rolloutOf(sp.id, t).verdict}</span>` : ''}${t.variant_of ? '<span class="pill dash">variant</span>' : ''}</div></div></a>`;
+        <div class="t-pills">${readyPills(g.members.find((x) => x.readiness) || t)}${g.members.length > 1 ? `<span class="pill" title="Modes available">${modesLine(g.members)}</span>` : modePill(t.mode)}${Array.isArray(t.badges) ? badgePills(t) : (t.nop_pending === true ? '<span class="pill fail" title="Validation incomplete: the no-op (do-nothing) check is still pending">nop pending</span>' : '')}${t.has_log ? '<span class="pill log">log</span>' : ''}${rolloutOf(sp.id, t) ? `<span class="pill base" title="${esc(BASE_LABEL)}">base: ${rolloutOf(sp.id, t).verdict}</span>` : ''}${t.variant_of ? '<span class="pill dash">variant</span>' : ''}</div></div></a>`;
   };
   function draw() {
     const hits = tasks.filter(match);
@@ -425,6 +446,7 @@ async function taskPage(site) {
     ['Simulator', svcLabels(site).includes(t.simulator) ? `${esc(t.simulator)}${(() => { const o = originally(bench(site, t.bench).simulator || '', t.simulator); return o ? `<br><span class="dim">${esc(o)}</span>` : ''; })()}` : esc(t.simulator || '')],
     ['Originally', (() => { const h = HF?.originals?.[SPLIT]?.[t.id]; return t.original && h && h.video   // lead 12-15: the core's own video
       ? `<a class="link" href="${esc(HF.base + h.video)}">${esc(t.original.label || 'originally (oracle video)')}</a>` : ''; })()],
+    ['Readiness', (() => { const ms = rdModes(t); return ms.length ? `task ready ${t.readiness.task_ready === true ? '✓' : '✗'} · oracle ready ${t.readiness.oracle_ready === true ? '✓' : '✗'}<br>${ms.map((m) => `<span class="dim">${esc(m)}:</span> ready ${t.readiness.modes[m].ready === true ? '✓' : '✗'}, own oracle ${t.readiness.modes[m].oracle === true ? '✓' : '✗'}`).join('<br>')}` : ''; })()],
     ['Mode', modePill(t.mode)],
     ['Modes', (() => { const sib = all.filter((x) => x.bench === t.bench && baseOf(x.id) === baseOf(t.id)); return sib.length > 1
       ? MODES.filter((m) => sib.some((x) => x.mode === m)).map((m) => { const x = sib.find((y) => y.mode === m); return x.id === t.id
@@ -445,7 +467,7 @@ async function taskPage(site) {
     ${crumbs([['Suites', url('suites/')], [`${sp.label} suites`, `${url('suites/')}#${SPLIT}`], [benchName(site, t.bench), suiteUrl(SPLIT, t.bench)], [shortTitle(t.title)]])}
     <div class="drawer-top"><span class="label">${codeMark(site, t.bench)} <span class="split-badge sp-${esc(SPLIT)}">${esc(sp.label)}</span> ${esc(benchName(site, t.bench))} · task${t.h100 ? ` <span class="core-mark h100" title="${esc(H100_NOTE)}">runs on H100${t.h100_via === 'twin' ? ' · verified via standard twin' : ''}</span>` : ''}</span></div>
     <h1 class="task-title">${esc(t.title)}</h1><p class="sentence">${esc(t.sentence)}</p>
-    <div class="t-pills" style="margin-top:12px">${modePill(t.mode)}${Array.isArray(t.badges) ? badgePills(t) : (t.nop_pending === true ? '<span class="pill fail" title="Validation incomplete: the no-op (do-nothing) check is still pending">nop pending</span>' : '')}${m ? `<span class="pill">${esc(KIND[m.kind])} video</span>` : '<span class="pill">no video yet</span>'}${t.has_log ? '<span class="pill log">run log</span>' : ''}</div>
+    <div class="t-pills" style="margin-top:12px">${readyPills(t)}${modePill(t.mode)}${Array.isArray(t.badges) ? badgePills(t) : (t.nop_pending === true ? '<span class="pill fail" title="Validation incomplete: the no-op (do-nothing) check is still pending">nop pending</span>' : '')}${m ? `<span class="pill">${esc(KIND[m.kind])} video</span>` : '<span class="pill">no video yet</span>'}${t.has_log ? '<span class="pill log">run log</span>' : ''}</div>
     ${m ? `<div class="media"><video src="${esc(m.videoUrl)}" poster="${esc(m.posterUrl)}" controls muted loop${STILL ? '' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, t.bench))}"></video></div>
       <p class="vlabel"><b>${esc(KIND[m.kind])}</b>${m.verdict ? ` · verifier: <b>${esc(m.verdict)}</b>` : ''}${esc(sped)} · ${esc(m.label)}${info.src_s && info.x > 1.05 ? ` (${Number(info.src_s)} s shown in ${Number(info.s)} s)` : ''}.${HF?.tree ? ` <a class="link" href="${esc(hfFolder(SPLIT, t.bench))}" target="_blank" rel="noopener">View on Hugging Face ↗</a>` : ''}</p>`
       : `<div class="media novideo">${placeholder(benchCode(site, t.bench), 'no video for this task yet')}</div>`}

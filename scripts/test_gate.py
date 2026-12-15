@@ -160,5 +160,54 @@ class GateDecision56(unittest.TestCase):
         self.assertFalse(t['publish'])
 
 
+class Readiness87b(unittest.TestCase):
+    """Decision 87b labels: registry_readiness (numbers.py rules) and gate_readiness (train / dev rows)."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(HERE))
+        import gate
+        cls.g = gate
+
+    def test_registry_readiness(self):
+        S1 = {'service': 'S1 MuJoCo 4.0.1'}
+        reg = {
+            'a-i00-standard': {'split': 'test'}, 'a-i00-privileged': {'split': 'test'},
+            'a-i00-mj4-standard': {'split': 'test', 'core_form': True, 'variant_of': 'a-i00-standard',
+                                   'provenance': {'migration': dict(S1, oracle={'reward': 1})}},
+            'a-i00-mj4-privileged': {'split': 'test', 'core_form': True, 'core_of': 'a-i00',
+                                     'provenance': {'migration': dict(S1)}},
+            'b-i00-standard': {'split': 'test'},
+            'b-i00-mj4-standard': {'split': 'test', 'core_form': True, 'variant_of': 'b-i00-standard',
+                                   'provenance': {'migration': dict(S1, oracle={'reward': 1}), 'qa_hold': 'x'}},
+            'c-i00-standard': {'split': 'test'},
+            'c-i00-s4-standard': {'split': 'test', 'core_form': True, 'variant_of': 'c-i00-standard',
+                                  'provenance': {'migration': {'service': 'S4 SAPIEN 3.0.3', 'oracle': {'reward': 1}}}},
+            'd-i00-standard': {'split': 'train'},
+        }
+        r = self.g.registry_readiness(reg)
+        self.assertEqual(sorted(r), ['a-i00', 'b-i00', 'c-i00'])
+        self.assertTrue(r['a-i00']['task_ready'])
+        self.assertFalse(r['a-i00']['oracle_ready'])                 # the privileged form has no own oracle
+        self.assertEqual(r['a-i00']['modes']['standard'], {'ready': True, 'oracle': True, 'dir': 'a-i00-standard'})
+        self.assertFalse(r['b-i00']['task_ready'])                   # qa_hold
+        self.assertFalse(r['c-i00']['modes']['standard']['ready'])   # S4 is not S1 / S2
+
+    def test_gate_readiness(self):
+        reg = {n: {'provenance': {}, 'subset': 'train'} for n in ('x-standard', 'x-privileged', 'y-standard', 'z-standard')}
+        out = {'x-standard': {'split': 'train', 'bench': 'b', 'show': True, 'publish': True, 'service': 'S1 mj4', 'oracle': ['r', 'd']},
+               'x-privileged': {'split': 'train', 'bench': 'b', 'show': True, 'publish': False, 'ready': True, 'service': 'S2 newton'},
+               'y-standard': {'split': 'train', 'bench': 'b', 'show': True, 'publish': True, 'service': 'S4 sapien3', 'oracle': ['r', 'd']},
+               'z-standard': {'split': 'val', 'bench': 'b', 'publish': True, 'service': 'S1 mj4', 'oracle': ['r', 'd']}}
+        r = self.g.gate_readiness(out, reg, 'train')
+        self.assertEqual(r['b|x'], {'modes': {'privileged': {'ready': True, 'oracle': False}, 'standard': {'ready': True, 'oracle': True}},
+                                    'task_ready': True, 'oracle_ready': False})
+        self.assertFalse(r['b|y']['task_ready'])
+        self.assertTrue(self.g.gate_readiness(out, reg, 'val')['b|z']['oracle_ready'])   # no 'show' key: published rows
+        out['x-realtime'] = {'split': 'train', 'bench': 'b', 'show': False, 'publish': False, 'service': 'S1 mj4'}
+        reg['x-realtime'] = {'provenance': {}, 'subset': 'train'}
+        self.assertFalse(self.g.gate_readiness(out, reg, 'train')['b|x']['task_ready'])   # an unlisted sibling mode counts
+
+
 if __name__ == '__main__':
     unittest.main()

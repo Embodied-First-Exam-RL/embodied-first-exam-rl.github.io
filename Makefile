@@ -41,6 +41,8 @@ EFE_SITE ?= $(CACHE)/efe_site_ref
 LIMIT    ?= 0
 GATED    ?= 1
 GATE     ?= $(CACHE)/gate.json
+# PER_TASK (decision 87b): the registrar's numbers.py --per-task JSON; the gate uses it only if it was made from this registry
+PER_TASK ?=
 DEMOS    ?= 1          # 1: use the EFE official demos (HF MLL-Lab/embodied-exam-data) as a fallback video source (labelled "EFE demo")
 EFE_POOL ?= $(CACHE)/efe_pool.json   # optional, outside the repo: EFE-pool videos per task (oracle runs; Opus 5.5 rollouts)
 OPUS_RUNS ?= $(CACHE)/opus_runs.json # optional, outside the repo: {"approved": true, "runs": [...]}; absent / not approved = no Opus rollout public
@@ -72,7 +74,7 @@ index: ## Index the existing oracle / no-op / (train-only) model runs into $(CAC
 	  $(if $(wildcard $(BASE_RUNS)),--base-runs $(BASE_RUNS),) --out $(CACHE)/runs_index.json
 
 gate: ## The publishing gate (owner decision 53): $(CACHE)/gate.json, with every held task's reason
-	$(GATE_PY) scripts/gate.py --splits $(SPLITS_DIR) --runs $(CACHE)/runs_index.json --efe $(EFE) --data $(DATA_REPO) --efe-pool $(EFE_POOL) $(if $(wildcard $(H100)),--h100 $(H100),) --harbor-python $(HARBOR_PY) --work $(CACHE)/gate_work --efe-rl-code $(EFE_RL_CODE) --core-set $(CORE_SET) --efe-rl $(EFE_RL) --live $(LIVE_DATA) $(if $(filter 1,$(NOP_PENDING_OK)),--allow-nop-pending,) $(if $(filter 1,$(SHOW_ALL)),--show-all --answer-hiding $(ANSWER_HIDING),) $(if $(filter 1,$(CARRY_OVER)),--carry-over --carry-archive $(CARRY_ARCHIVE) --rebase-check $(REBASE_CHECK) --efe-old-repo $(EFE_OLD_REPO),) --out $(GATE)
+	$(GATE_PY) scripts/gate.py --splits $(SPLITS_DIR) --runs $(CACHE)/runs_index.json --efe $(EFE) --data $(DATA_REPO) --efe-pool $(EFE_POOL) $(if $(wildcard $(H100)),--h100 $(H100),) --harbor-python $(HARBOR_PY) --work $(CACHE)/gate_work --efe-rl-code $(EFE_RL_CODE) --core-set $(CORE_SET) --efe-rl $(EFE_RL) --live $(LIVE_DATA) $(if $(strip $(PER_TASK)),--per-task $(PER_TASK),) $(if $(filter 1,$(NOP_PENDING_OK)),--allow-nop-pending,) $(if $(filter 1,$(SHOW_ALL)),--show-all --answer-hiding $(ANSWER_HIDING),) $(if $(filter 1,$(CARRY_OVER)),--carry-over --carry-archive $(CARRY_ARCHIVE) --rebase-check $(REBASE_CHECK) --efe-old-repo $(EFE_OLD_REPO),) --out $(GATE)
 
 data: ## Write data/ and build/media_plan.json: the gated tasks only (GATED=0: every registered task, the old preview)
 	rm -rf data/detail

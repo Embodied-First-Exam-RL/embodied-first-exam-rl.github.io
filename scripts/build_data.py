@@ -106,6 +106,22 @@ def resolve_task_path(p: str, efe: Path, efe_rl: Path | None) -> Path:
     return Path(efe) / p
 
 
+def readiness_of(rdn: dict | None, sp: str, name: str, bench: str) -> dict | None:
+    """Decision 87b: the task-level labels of the task this mode dir belongs to (the gate's readiness section): booleans
+    and mode names only. Test: via the registry's core mode dir -> task map; train / dev: (benchmark, base name)."""
+    if not rdn:
+        return None
+    if sp == 'test':
+        t = ((rdn.get('test') or {}).get('mode_dirs') or {}).get(name)
+        v = ((rdn.get('test') or {}).get('tasks') or {}).get(t) if t else None
+    else:
+        v = ((rdn.get(sp) or {}).get('tasks') or {}).get(f"{bench}|{re.sub(r'-(standard|privileged|realtime)$', '', name)}")
+    if not isinstance(v, dict):
+        return None
+    return {'task_ready': v['task_ready'] is True, 'oracle_ready': v['oracle_ready'] is True,
+            'modes': {m: {'ready': x.get('ready') is True, 'oracle': x.get('oracle') is True} for m, x in sorted(v['modes'].items())}}
+
+
 def norm(s: str) -> str:
     return re.sub(r'[^a-z0-9]', '', s.lower())
 
@@ -415,6 +431,7 @@ def main() -> None:
     if gdoc is not None and gdoc.get('registry_sha256') != json.load(open(a.registry)).get('content_sha256'):
         raise SystemExit(f'{a.gate} was made from another registry: re-run scripts/gate.py')
     gate = gdoc['tasks'] if gdoc else None
+    rdn = gdoc.get('readiness') if gdoc else None             # decision 87b labels
     show_all = gate is not None and any('show' in (g or {}) for g in gate.values())    # decision 67 build
     names = sorted(reg) if gate is None else sorted(n for n in reg if (gate.get(n) or {}).get('show' if show_all else 'publish') is True)
     if a.limit:                                            # the prototype: a spread of benchmarks per split, media first
@@ -580,6 +597,7 @@ def main() -> None:
                             if gate is not None and gate[name].get('ready') is True and gate[name].get('publish') is not True
                             and (not media or media.get('kind') == 'nop-preview') else None)),
             'has_log': bool(logrun), 'detail': detail_rel,
+            'readiness': readiness_of(rdn, sp, name, bench),
         })
 
     if gate is not None:                                   # build check: every shown task names one of the 5 services
