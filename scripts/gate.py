@@ -1029,8 +1029,10 @@ def main() -> None:
                         badges.append(READY_PENDING)
             if str((e.get('provenance') or {}).get('evidence') or '').startswith('decision-47'):
                 badges.append('solvability from an Opus solve (decision 47), no scripted oracle')
-            if row.get('nop_pending'):
+            if row.get('nop_pending') and (row.get('service') or row.get('publish')):   # only where the item could show
                 badges.append('nop pending')
+            elif row.get('nop_pending') and not row.get('publish'):
+                row['nop_pending'] = None                    # a row on no service: 'video pending: simulator migration' says it
             if name in leaks:
                 badges.append('answer hiding pending')
             row['badges'] = badges
