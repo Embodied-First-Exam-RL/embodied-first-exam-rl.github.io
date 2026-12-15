@@ -702,7 +702,8 @@ def main() -> None:
         o = o or best([r for r in mine if r['agent'] == 'oracle'], (1, 1.0, True), clean, accept)
         if n and not accept(n):
             n = None                                     # the nop trial too must have run the current content
-        n = n or best([r for r in mine if r['agent'] == 'nop'], (0, 0.0, False), clean, accept)
+        n = n or best([r for r in mine if r['agent'] == 'nop' or (r['agent'] == 'obs' and r.get('obs_ok') is True)],
+                      (0, 0.0, False), clean, accept)   # lead 12-15: a clean obs trial counts as the nop-0 evidence
         # the video is the oracle-evidence trial's own (decision 54: no EFE-pool video, it ran on EFE's original image)
         vid = o if o and o.get('video') else None
         efe_v = efe_validated(e)

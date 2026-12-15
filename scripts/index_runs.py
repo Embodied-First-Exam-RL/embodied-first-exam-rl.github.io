@@ -77,6 +77,47 @@ def first_video(d: str) -> str | None:
     return None
 
 
+def obs_clean(d: str, r: dict) -> tuple[bool, str]:
+    """Lead 12-15 (the auditor's obs gate, one rule): an obs-agent trial counts as nop-0 evidence only if agent/obs.json
+    is the obs agent's, applicable is not false, coverage.stepped and coverage.rendered (rendered false only in solution /
+    program mode with a render_note and a replay video), no host poll error, exec_rc 0, no OOM kill / restart / exit,
+    infra_events false, no exception, success 0 and no grader / sim / infra / instance error. Anything else: not clean."""
+    try:
+        obs = json.load(open(os.path.join(d, 'agent/obs.json')))
+    except Exception as x:
+        return False, f'obs.json unreadable: {type(x).__name__}'
+    if not isinstance(obs, dict):
+        return False, 'obs.json not an object'
+    rw = (r.get('verifier_result') or {}).get('rewards') or {}
+    cov = obs.get('coverage')
+    vd = os.path.join(d, 'verifier')
+    replay = any(f.startswith('replay') and f.endswith('.mp4') and os.path.isfile(os.path.join(vd, f))
+                 and os.path.getsize(os.path.join(vd, f)) > 0 for f in (os.listdir(vd) if os.path.isdir(vd) else []))
+    note = cov.get('render_note') if isinstance(cov, dict) else None
+    dict_zero = lambda v: v in (None, {}) or (isinstance(v, dict) and not any(v.values()))   # a non-dict value: not clean
+    checks = [
+        (obs.get('agent') == 'obs', 'not the obs agent'),
+        (obs.get('applicable') is not False, 'applicable false'),
+        (isinstance(cov, dict), 'no coverage block'),
+        (isinstance(cov, dict) and cov.get('stepped') is True, 'coverage.stepped not true'),
+        (isinstance(cov, dict) and (cov.get('rendered') is True or (cov.get('rendered') is False
+                                                                     and obs.get('interface') in ('solution', 'program')
+                                                                     and isinstance(note, str) and note.strip() and replay)),
+         'coverage.rendered not true (and no solution/program render_note + replay video)'),
+        (not obs.get('host_poll_errors'), 'host poll errors'),
+        (obs.get('exec_rc') == 0 and not isinstance(obs.get('exec_rc'), bool), 'exec_rc not 0'),
+        (dict_zero(obs.get('oom_kills')), 'oom kill'),
+        (dict_zero(obs.get('restarts')), 'restart'),
+        (not obs.get('exits'), 'exits'),
+        (obs.get('infra_events') is False, 'infra events'),
+        (not r.get('exception_info'), 'exception'),
+        (rw.get('success') in (0, 0.0) and not isinstance(rw.get('success'), bool), 'success not 0'),
+        (not any(rw.get(k) for k in ('grader_error', 'sim_error', 'infra_error', 'instance_mismatch')), 'grader / sim / infra error'),
+    ]
+    bad = [why for ok, why in checks if not ok]
+    return (not bad), '; '.join(bad)
+
+
 def trial_row(d: str, r: dict, split: str | None, origin: str) -> dict:
     vr = (r.get('verifier_result') or {}).get('rewards') or {}
     mi = (r.get('agent_info') or {}).get('model_info') or {}
@@ -147,7 +188,7 @@ def main() -> None:
                 agent = json.load(open(run / 'split.json')).get('agent')
             except Exception:
                 continue
-            if agent not in ('oracle', 'nop'):
+            if agent not in ('oracle', 'nop', 'obs'):         # obs: nop-0 evidence when clean (lead 12-15)
                 continue
             ext = {}                                     # the source digest efe_eval pinned per task (staging may patch the dir)
             try:
@@ -172,6 +213,8 @@ def main() -> None:
                 if isinstance(r, dict) and (r.get('agent_info') or {}).get('name') == agent:
                     t = str(r.get('task_name') or '').rsplit('/', 1)[-1]
                     row = trial_row(os.path.dirname(p), r, reg.get(t, {}).get('split'), f'eval-run:{run.name}')
+                    if agent == 'obs':
+                        row['obs_ok'], row['obs_why'] = obs_clean(os.path.dirname(p), r)
                     k = t if t in ext else f"{t}@s{row.get('seed')}"     # per-seed runs pin '<task>@s<seed>'
                     if isinstance(ext.get(k), str):
                         row['pinned_digest'] = ext[k]           # efe_eval's run-level record: informational only;
