@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""End-to-end tests of scripts/gate.py's decision-56 path (GPU-pinned trial digests), on a synthetic registry.
+
+Each case builds a registry + pools + task dir + run index in a scratch dir, runs gate.py as the Makefile does, and
+reads gate.json. The GPU-pinned digests come from the shared efe-rl helper (efe_rl/trial_digests.py), the same code the
+gate calls; EFE_RL_CODE names that checkout (default: the workspace's site worktree).
+
+    EFE_RL_CODE=<efe-rl checkout> python3 -I scripts/test_gate.py
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CODE = Path(os.environ.get('EFE_RL_CODE') or HERE.parents[1] / 'data/worktrees/efe-rl-site-p2')
+SIM = 'localhost/efe-rl/mj4-base:0.4'          # an S1 image in gate.IMAGE_SERVICE
+GPU_BLOCK = """    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+"""
+
+
+def compose(gpu: bool, extra: str = '') -> str:
+    return f"services:\n  sim:\n    image: {SIM}\n{GPU_BLOCK if gpu else ''}{extra}"
+
+
+@unittest.skipUnless((CODE / 'efe_rl/trial_digests.py').is_file(), f'no decision-56 helper under {CODE}')
+class GateDecision56(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(dir=os.environ.get('TMPDIR')))
+        sys.path.append(str(CODE))
+        from efe_rl import trial_digests
+        del sys.path[-1]
+        self.T = trial_digests
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def task(self, name: str, compose_text: str) -> Path:
+        d = self.tmp / 'data/tasks/train/demo' / name
+        (d / 'environment').mkdir(parents=True)
+        (d / 'task.toml').write_text(f'[task]\nname = "demo/{name}"\n\n[metadata]\nsimulator = "mujoco"\n')
+        (d / 'instruction.md').write_text('Do the task.\n')
+        (d / 'environment/docker-compose.yaml').write_text(compose_text)
+        return d
+
+    def run_gate(self, tasks: dict, rows: list, helper: bool = True) -> dict:
+        """tasks: name -> registry digest; rows: run-index rows. Returns gate.json's tasks."""
+        sd = self.tmp / 'splits'
+        (sd / 'pools').mkdir(parents=True, exist_ok=True)
+        reg = {'content_sha256': 'test-registry', 'tasks': {
+            n: {'split': 'train', 'subset': 'train:a', 'benchmark': 'demo', 'path': f'tasks/demo/{n}', 'digest': dg,
+                'provenance': {'source': 'a', 'validation': 'synthetic'}} for n, dg in tasks.items()}}
+        (sd / 'registry.json').write_text(json.dumps(reg))
+        (sd / 'pools/train.json').write_text(json.dumps({'registry_sha256': 'test-registry', 'tasks': dict(tasks)}))
+        (sd / 'pools/val.json').write_text(json.dumps({'registry_sha256': 'test-registry', 'tasks': {}}))
+        (self.tmp / 'runs.json').write_text(json.dumps(rows))
+        (self.tmp / 'efe').mkdir(exist_ok=True)
+        cmd = [sys.executable, '-I', str(HERE / 'gate.py'), '--splits', str(sd), '--runs', str(self.tmp / 'runs.json'),
+               '--efe', str(self.tmp / 'efe'), '--data', str(self.tmp / 'data'), '--work', str(self.tmp / 'work'),
+               '--out', str(self.tmp / 'gate.json')] + (['--efe-rl-code', str(CODE)] if helper else [])
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        return json.loads((self.tmp / 'gate.json').read_text())['tasks']
+
+    @staticmethod
+    def row(name, agent, digest, success, d):
+        return {'dir': str(d), 'task': name, 'split': 'train', 'origin': 'eval-run:synthetic', 'agent': agent,
+                'model': None, 'video': 'v.mp4' if agent == 'oracle' else None, 'success': success, 'exception': False,
+                'finished': '2026-12-14T00:00:00', 'normal': True, 'digest': digest, 'lease': None, 'run': 'synthetic',
+                'seed': None}
+
+    def gpu_case(self, name='demo-gpu-i00-standard', extra=''):
+        d = self.task(name, compose(True, extra))
+        return name, d
+
+    def test_gpu_pinned_trials_are_accepted_with_evidence(self):
+        name, d = self.gpu_case()
+        reg_digest = self.T.digest(d)
+        cand = self.T.candidate_digests(d)
+        self.assertEqual(len(set(cand.values())), 8)
+        self.assertNotIn(reg_digest, cand.values())
+        rows = [self.row(name, 'oracle', cand[3], 1, self.tmp / 'o'), self.row(name, 'nop', cand[5], 0, self.tmp / 'n')]
+        t = self.run_gate({name: reg_digest}, rows)[name]
+        self.assertTrue(t['publish'], t['reason'])
+        self.assertEqual(t['service'], 'S1 mj4')
+        self.assertEqual(t['digest_rule']['oracle'], {'rule': 'decision 56', 'registered_digest': reg_digest,
+                                                      'trial_digest': cand[3], 'gpu': 3, 'state': 'final', 'seed': None})
+        self.assertEqual(t['digest_rule']['nop']['gpu'], 5)
+
+    def test_without_the_helper_nothing_gpu_pinned_is_accepted(self):
+        name, d = self.gpu_case()
+        cand = self.T.candidate_digests(d)
+        rows = [self.row(name, 'oracle', cand[3], 1, self.tmp / 'o'), self.row(name, 'nop', cand[5], 0, self.tmp / 'n')]
+        t = self.run_gate({name: self.T.digest(d)}, rows, helper=False)[name]
+        self.assertFalse(t['publish'])
+        self.assertIn('oracle trial', t['reason'])
+
+    def test_cpu_task_never_matches_a_rewrite(self):
+        name = 'demo-cpu-i00-standard'
+        d = self.task(name, compose(False))
+        # the digest of this very task (same name, same files) with the GPU request a rewrite would pin: a CPU task's
+        # trial showing it is refused, because only GPU-declaring tasks get decision-56 digests
+        g = self.tmp / 'gpu_copy' / name
+        shutil.copytree(d, g)
+        (g / 'environment/docker-compose.yaml').write_text(compose(True))
+        pinned = self.T.candidate_digests(g)[0]
+        rows = [self.row(name, 'oracle', pinned, 1, self.tmp / 'o'), self.row(name, 'nop', self.T.digest(d), 0, self.tmp / 'n')]
+        t = self.run_gate({name: self.T.digest(d)}, rows)[name]
+        self.assertFalse(t['publish'])
+        self.assertIn('oracle trial', t['reason'])
+
+    def test_drifted_dir_gets_no_rewrite(self):
+        name, d = self.gpu_case()
+        cand = self.T.candidate_digests(d)              # rewrites of the dir on disk, which is not the registered one
+        rows = [self.row(name, 'oracle', cand[3], 1, self.tmp / 'o'), self.row(name, 'nop', cand[5], 0, self.tmp / 'n')]
+        t = self.run_gate({name: 'sha256:' + '0' * 64}, rows)[name]
+        self.assertFalse(t['publish'])
+
+    def test_unknown_compose_gpu_format_fails_closed(self):
+        name, d = self.gpu_case(extra='  other:\n    image: busybox\n    runtime: nvidia\n')
+        with self.assertRaises(RuntimeError):
+            self.T.candidate_digests(d)
+        # the digests hostd's non-strict rewrite would really produce for this task: still refused (strict check)
+        hostd = {}
+        for g_ in (2, 6):
+            c = self.tmp / f'hostd{g_}' / name
+            shutil.copytree(d, c)
+            self.assertTrue(self.T.cdi_rewrite(c, g_))
+            hostd[g_] = self.T.digest(c)
+        rows = [self.row(name, 'oracle', hostd[2], 1, self.tmp / 'o'), self.row(name, 'nop', hostd[6], 0, self.tmp / 'n')]
+        t = self.run_gate({name: self.T.digest(d)}, rows)[name]
+        self.assertFalse(t['publish'])
+        self.assertIn('oracle trial', t['reason'])
+
+    def test_recorded_pinned_digest_is_ignored(self):
+        name, d = self.gpu_case()
+        reg_digest = self.T.digest(d)
+        rows = [dict(self.row(name, 'oracle', 'sha256:' + '4' * 64, 1, self.tmp / 'o'), pinned_digest=reg_digest),
+                dict(self.row(name, 'nop', 'sha256:' + '5' * 64, 0, self.tmp / 'n'), pinned_digest=reg_digest)]
+        t = self.run_gate({name: reg_digest}, rows)[name]
+        self.assertFalse(t['publish'])
+
+    def test_unrelated_digest_is_rejected(self):
+        name, d = self.gpu_case()
+        rows = [self.row(name, 'oracle', 'sha256:' + '3' * 64, 1, self.tmp / 'o'),
+                self.row(name, 'nop', self.T.digest(d), 0, self.tmp / 'n')]
+        t = self.run_gate({name: self.T.digest(d)}, rows)[name]
+        self.assertFalse(t['publish'])
+
+
+if __name__ == '__main__':
+    unittest.main()
