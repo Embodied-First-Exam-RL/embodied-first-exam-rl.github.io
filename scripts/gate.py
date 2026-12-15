@@ -90,6 +90,9 @@ IMAGE_SERVICE = {
     'ghcr.io/mll-lab-nu/efe:ikea-mujoco-sim-0.4.0': ('S5 topogym', 'MuJoCo 3.14.0 EPA-patched + raster (lead 12-14: SIM_SERVICES lists ikea-mujoco-sim-0.4.0 under S5)'),
     'localhost/efe-rl/simsvc-pilot-eom:0.1': ('S1 mj4', 'MuJoCo 4.0.1 (recipe mj4M_scratch/pilot/build/eom/Dockerfile: pip mujoco==4.0.1 and asserts '
                                               'mujoco.__version__ == "4.0.1"; registry auditor Check 15: top layer swaps libmujoco 3.3.7 for 4.0.1)'),
+    'localhost/efe-rl/mj4-ct-private:0.1': ('S1 mj4', 'MuJoCo 4.0.1 (lead 12-15; efe-rl sim_unify/bases/mj4-ct-private.Dockerfile @ 4a23812a: '
+                                            'FROM mj4-base:0.3 + COPY of the roboengineer private plant trees only, sim/tests side; registry '
+                                            'manifest sha256:9e6e9a90 layers hold only mujoco-4.0.1.dist-info)'),
     'localhost/efe-rl/mj4-esw:0.1': ('S1 mj4', 'MuJoCo 4.0.1 (lead 12-14; efe-rl d16-tmig-g6 tmig_g6/mj4-esw.Dockerfile: FROM mj4-base:0.4 + '
                                      'pip pin==4.1.0 usd-core==25.11; registry manifest sha256:a3754bf7 layers hold only mujoco-4.0.1.dist-info)'),
     'localhost/efe-rl/mj4-kinder:0.1': ('S1 mj4', 'MuJoCo 4.0.1 (lead 12-14; efe-rl sim_unify/bases/mj4-kinder.Dockerfile @ f13dde62: on mj4-base:0.3, '
