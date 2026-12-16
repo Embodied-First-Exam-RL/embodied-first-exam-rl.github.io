@@ -178,7 +178,8 @@ const originally = (up, label) => (up && !up.toLowerCase().includes(label.split(
 function originalLine(site, t) {
   const up = bench(site, t.bench).simulator || '', os = typeof t.original_simulator === 'string' ? t.original_simulator : '';
   if (!os || os === t.simulator) return originally(up, t.simulator);
-  return `originally: ${up && up.toLowerCase().includes(os.split(' (')[0].toLowerCase()) ? up : (up ? `${up} (${os})` : os)}`;
+  const name = os.split(' (')[0].trim().replace(/\s+v?\d+(?:\.\d+)*$/, '').toLowerCase();   // 'Isaac Sim 5.1' -> 'isaac sim'
+  return `originally: ${up && name && up.toLowerCase().includes(name) ? up : (up ? `${up} (${os})` : os)}`;
 }
 /** The simulator line for a suite: the service(s) of its shown tasks; else (old builds) the benchmark's simulator, or a MuJoCo port. */
 function simOf(site, b, sims) {
