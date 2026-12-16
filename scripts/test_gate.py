@@ -208,6 +208,46 @@ class Readiness87b(unittest.TestCase):
         reg['x-realtime'] = {'provenance': {}, 'subset': 'train'}
         self.assertFalse(self.g.gate_readiness(out, reg, 'train')['b|x']['task_ready'])   # an unlisted sibling mode counts
 
+    def test_registry_run_forms(self):
+        reg = {
+            'a-i00-standard': {'split': 'test'}, 'a-i00-privileged': {'split': 'test'}, 'b-i00-standard': {'split': 'test'},
+            'a-i00-newton-standard': {'split': 'test', 'core_form': True, 'core_of': 'a-i00',
+                                      'provenance': {'migration': {'service': 'S2 Newton 1.9 + MuJoCo-Warp 4.1'}}},
+            'a-i00-mj4-standard': {'split': 'test', 'core_form': True, 'core_of': 'a-i00',
+                                   'provenance': {'migration': {'service': 'S1 MuJoCo 4.0.1', 'oracle': {'reward': 1}}}},
+            'a-i00-newton-privileged': {'split': 'test', 'core_form': True, 'core_of': 'a-i00',
+                                        'provenance': {'migration': {'service': 'S2 Newton 1.9'}, 'run_form_hold': 'decision 86'}},
+            'b-i00-mj4-standard': {'split': 'test', 'core_form': True, 'variant_of': 'b-i00-standard',
+                                   'provenance': {'migration': {'service': 'S1 MuJoCo 4.0.1'}, 'stale': 'x'}},
+        }
+        rf = self.g.registry_run_forms(reg)
+        self.assertEqual(rf, {'a-i00-standard': 'a-i00-mj4-standard',          # the form with its own oracle first
+                              'a-i00-privileged': 'a-i00-newton-privileged'})  # run_form_hold still counts; stale does not
+        self.assertEqual(self.g.migrated_service(reg['a-i00-newton-privileged']), 'S2 newton')
+        self.assertEqual(self.g.migrated_service(reg['a-i00-mj4-standard']), 'S1 mj4')
+        self.assertIsNone(self.g.migrated_service({'provenance': {'migration': {'service': 'S4 SAPIEN 3.0.3'}}}))
+
+    def test_scrub_host_paths(self):
+        import build_data
+        u = '/data/projects/someone'                         # any host data dir two levels under /data
+        s = build_data.scrub(f'File "{u}/x/y.py" cwd={u} PYTHONPATH={u}.v2:/opt end {u}.')
+        self.assertNotIn('someone', s)
+        self.assertIn('<path>/x/y.py', s)
+        self.assertTrue(s.endswith('end <path>.'))
+        j = build_data.scrub(json.dumps({'log': f'warning\n{u}/env/lib/x.py\n'}))   # scrub runs on the JSON text
+        self.assertNotIn('someone', j)
+        self.assertIn('\\n<path>/env/lib/x.py', j)
+        self.assertEqual(build_data.scrub('/data/a.b/c.d/e'), '<path>/e')
+        for keep in ('/opt/pkg/data/assets/mesh.obj', '~/data/a/b', 'repo/data/scenes/room.usd', 'https://host/data/v1/file.json'):
+            self.assertEqual(build_data.scrub(keep), keep)   # only absolute /data/... paths
+
+    def test_needs_rtx_follows_the_media_service(self):
+        import public_filter as pf
+        t = {'subset': 'test_core_other', 'simulator': 'Newton 1.9 + MuJoCo-Warp 4.1', 'media': {'kind': 'nop-preview'}}
+        self.assertTrue(pf.needs_rtx(dict(t, runs_as='S3 isaac51')))     # S3 media kept on a card labelled Newton
+        self.assertFalse(pf.needs_rtx(dict(t, runs_as='S2 newton')))
+        self.assertFalse(pf.needs_rtx(dict(t, runs_as='S3 isaac51', media=None)))
+
 
 if __name__ == '__main__':
     unittest.main()

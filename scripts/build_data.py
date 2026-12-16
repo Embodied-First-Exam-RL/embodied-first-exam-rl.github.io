@@ -367,8 +367,11 @@ def verdict(run: dict) -> str | None:
 
 
 def scrub(s: str) -> str:
-    """Local paths out of the logs: the checkout root and the home dir."""
+    """Local paths out of the logs: the checkout root, the home dir and any host data dir two levels under /data (a
+    verifier or agent log of a host-side probe env, e.g. a traceback; decision 79), with or without a trailing slash."""
     s = re.sub(r'/home/[A-Za-z0-9_.-]+/projects/sirua_all/', '', s)
+    # an absolute path only (after a separator, or a JSON escape: scrub runs on the JSON text), not .../pkg/data/... or a URL
+    s = re.sub(r'(?:(?<=\\[nrt])|(?<![A-Za-z0-9_./~-]))/data/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*', '<path>', s)
     return re.sub(r'/home/[A-Za-z0-9_.-]+/', '~/', s)
 
 
@@ -497,6 +500,11 @@ def main() -> None:
                 logrun = next((x for x in runs_by_task.get(gp['via_form']['form'], []) if x['dir'] == gp.get('dir')), None)
             else:
                 logrun = next((x for x in mine if x['dir'] == gp.get('dir')), None)
+        ms = gate[name].get('media_service') if gate is not None else None
+        if media and ms and gate[name].get('service') and ms != gate[name].get('service'):   # owner 12-15: media of the original, the card on its run form
+            what = 'oracle run' if media['kind'] == 'oracle' else 'scene preview (no-action run)'
+            media['label'] = (f"{what} on {SERVICE_LABEL.get(ms, ms)}; the task itself now runs on "
+                              f"{SERVICE_LABEL.get(gate[name].get('service'), gate[name].get('service'))}")
         r = pick_run(mine, ('oracle',)) if gate is None else None
         if r:
             media, logrun = {'kind': 'oracle', 'src': os.path.join(r['dir'], r['video'])}, r
@@ -567,6 +575,9 @@ def main() -> None:
             'mode': mode, 'robot': meta.get('robot') or prov.get('robot') or prov.get('embodiment'),
             'simulator': (SERVICE_LABEL.get(gate[name].get('service')) or (PENDING_LABEL if show_all and not gate[name].get('publish') else None))
                          if gate is not None else meta.get('simulator'),
+            # owner 12-15: a ready task is shown on its run form's engine; the service the original ran on, for 'originally'
+            'original_simulator': (SERVICE_LABEL.get(gate[name].get('original_service'))
+                                   if gate is not None and gate[name].get('sim_label_rule') else None),
             'badges': (gate[name].get('badges') or None) if gate is not None else None,
             'family': meta.get('family') or prov.get('family'), 'oracle': meta.get('oracle') or prov.get('oracle'),
             'title': plain_title((demo or {}).get('title')) or plain_title(title_of(name, bench, tdir / 'README.md', instr)),
@@ -590,7 +601,8 @@ def main() -> None:
                          if original_media else None),
             'ready': True if gate is not None and gate[name].get('ready') is True and gate[name].get('publish') is not True else None,   # decision 74
             # decision 68 + lead 12-14: the service of the core form whose oracle video this row shows (public_filter's RT rule)
-            'runs_as': (((gate[name].get('via_form') or {}).get('service') or None
+            'runs_as': ((ms if media and ms else None)          # owner 12-15: the service the kept media was made on
+                        or ((gate[name].get('via_form') or {}).get('service') or None
                          if gate is not None and gate[name].get('publish') is True and media and media.get('kind') == 'oracle' else None)
                         # decision 74: a ready item runs as its registered form (its scene preview, or no picture yet)
                         or ((gate[name].get('ready_form') or {}).get('service') or None

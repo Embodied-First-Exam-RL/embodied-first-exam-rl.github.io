@@ -173,6 +173,13 @@ const svcLabels = (site) => (Array.isArray(site.service_labels) ? site.service_l
 const badgePills = (t) => (Array.isArray(t.badges) ? t.badges.filter((b) => typeof b === 'string').map((b) => `<span class="pill ${b.startsWith('ready:') ? 'ok' : 'fail'}">${esc(b)}</span>`).join('') : '');
 /** The upstream benchmark's simulator text as a secondary line, only where it does not already name the service. */
 const originally = (up, label) => (up && !up.toLowerCase().includes(label.split(' (')[0].toLowerCase()) ? `originally: ${up}` : '');
+/** A task's "originally" line (owner 12-15): a ready task is shown on its migrated form's engine; the upstream benchmark's
+ * simulator and, where known, the service the original ran on here go to this line. */
+function originalLine(site, t) {
+  const up = bench(site, t.bench).simulator || '', os = typeof t.original_simulator === 'string' ? t.original_simulator : '';
+  if (!os || os === t.simulator) return originally(up, t.simulator);
+  return `originally: ${up && up.toLowerCase().includes(os.split(' (')[0].toLowerCase()) ? up : (up ? `${up} (${os})` : os)}`;
+}
 /** The simulator line for a suite: the service(s) of its shown tasks; else (old builds) the benchmark's simulator, or a MuJoCo port. */
 function simOf(site, b, sims) {
   const up = bench(site, b).simulator || '';
@@ -447,7 +454,7 @@ async function taskPage(site) {
     ['Suite', `${codeMark(site, t.bench)} <a class="link" href="${esc(suiteUrl(SPLIT, t.bench))}">${esc(benchName(site, t.bench))}</a>`],
     ['Split', `<a class="link" href="${esc(url('suites/'))}#${esc(SPLIT)}">${esc(sp.label)}</a>${sp.registry_split !== sp.id ? ` <span class="dim">(registry: ${esc(sp.registry_split)})</span>` : ''}`],
     ['Robot', esc(t.robot || '')],
-    ['Simulator', svcLabels(site).includes(t.simulator) ? `${esc(t.simulator)}${(() => { const o = originally(bench(site, t.bench).simulator || '', t.simulator); return o ? `<br><span class="dim">${esc(o)}</span>` : ''; })()}` : esc(t.simulator || '')],
+    ['Simulator', svcLabels(site).includes(t.simulator) ? `${esc(t.simulator)}${(() => { const o = originalLine(site, t); return o ? `<br><span class="dim">${esc(o)}</span>` : ''; })()}` : esc(t.simulator || '')],
     ['Originally', (() => { const h = HF?.originals?.[SPLIT]?.[t.id]; return t.original && h && h.video   // lead 12-15: the core's own video
       ? `<a class="link" href="${esc(HF.base + h.video)}">${esc(t.original.label || 'originally (oracle video)')}</a>` : ''; })()],
     ['Readiness', (() => { const ms = rdModes(t); return ms.length ? `task ready ${t.readiness.task_ready === true ? '✓' : '✗'} · oracle ready ${t.readiness.oracle_ready === true ? '✓' : '✗'}<br>${ms.map((m) => `<span class="dim">${esc(m)}:</span> ready ${t.readiness.modes[m].ready === true ? '✓' : '✗'}, own oracle ${t.readiness.modes[m].oracle === true ? '✓' : '✗'}`).join('<br>')}` : ''; })()],

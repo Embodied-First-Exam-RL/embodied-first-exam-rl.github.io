@@ -56,6 +56,8 @@ NON_RTX_FORM_SERVICES = {'S1 mj4', 'S2 newton', 'S4 sapien3', 'S5 topogym'}   # 
 
 def needs_rtx(t: dict) -> bool:
     base = (t.get('subset') or '').split(':')[0]
+    if t.get('runs_as') == 'S3 isaac51' and t.get('media'):
+        return True                                  # owner 12-15: media made on S3 shown on a card labelled with its run form
     if t.get('runs_as') in NON_RTX_FORM_SERVICES and (t.get('media') or {}).get('kind') in (None, 'oracle', 'nop-preview'):
         return False                                 # its test item runs as a MuJoCo 4 / SAPIEN 3 / raster form (oracle video,
                                                      # or decision 74: a ready form's scene preview / no picture yet)

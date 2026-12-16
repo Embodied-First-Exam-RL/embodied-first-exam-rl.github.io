@@ -263,6 +263,30 @@ def registry_readiness(reg: dict) -> dict:
                 'oracle_ready': all(info[md]['oracle'] for md in mm.values())} for t, mm in sorted(tasks.items())}
 
 
+def registry_run_forms(reg: dict) -> dict:
+    """numbers.py's run_form per test core mode dir: of its ready forms (S1 MuJoCo 4 / S2 Newton, not stale, no qa_hold), the
+    first with its own oracle, else the first (registry order). -> {mode dir: form name}; ready mode dirs only."""
+    cores = {k for k, v in reg.items() if v.get('split') == 'test' and not v.get('core_form') and not v.get('variant_of')}
+    ready = collections.defaultdict(list)
+    for k, e in reg.items():
+        if e.get('split') == 'test' and e.get('core_form'):
+            v, core = e.get('variant_of'), e.get('core_of')
+            md = v if v in cores else (f'{core}-{_rd_mode(k)}' if core and f'{core}-{_rd_mode(k)}' in cores else
+                                       core if core in cores else None)
+            p = e.get('provenance') or {}
+            if md and _rd_service_ok(e) and not (p.get('stale') or p.get('qa_hold')):
+                ready[md].append((k, e))
+    return {md: next((k for k, e in fs if _rd_has_oracle(e)), fs[0][0]) for md, fs in ready.items()}
+
+
+MIG_SERVICES = (('S1 MuJoCo 4', 'S1 mj4'), ('S2 Newton', 'S2 newton'))   # registry migration.service -> site service
+
+
+def migrated_service(e: dict) -> str | None:
+    svc = str(((e.get('provenance') or {}).get('migration') or {}).get('service') or '')
+    return next((s for p, s in MIG_SERVICES if svc.startswith(p)), None)
+
+
 def per_task_file(path: str, data_repo: str, regdoc: dict) -> dict | None:
     """The registrar's published numbers.py --per-task --json output, only if it was computed from this
     very registry (its efe-rl-data commit's splits/registry.json has the same content_sha256); else None."""
@@ -971,6 +995,7 @@ def main() -> None:
                     and reg[n]['benchmark'] not in PAUSED_BENCHES and n not in HOLD_TASKS):
                 # a stale / efe_sync_pending form (its core was re-versioned) lends no video, as for previews (review r35)
                 forms[(r['form_of'], mode_of(n, reg[n].get('provenance') or {}, reg[n]['subset']))].append(n)
+        lendable = {n for v in forms.values() for n in v}   # forms whose oracle video may show on their core row
         for name, row in out.items():
             # a core row's own video on S3 (RT cores) that is not H100-verified would be hidden by the RT rule: a form the
             # item runs as on a non-RT service (decision 72: the cheapest live form) shows instead (release 39 review)
@@ -1188,6 +1213,96 @@ def main() -> None:
         n = len(v['tasks'])
         print(f"decision 87b {sp}: task ready {sum(x['task_ready'] for x in v['tasks'].values())}/{n}, "
               f"oracle ready {sum(x['oracle_ready'] for x in v['tasks'].values())}/{n} [{v['basis']}]")
+
+    # owner 12-15 (simulator label): a ready test mode dir (decision 87b: a registered S1 MuJoCo 4 / S2 Newton form) is shown
+    # on the engine of its run form (numbers.py run_form; the registrar's per_task.json when it is used above), not on the
+    # original's (decision 86 run_form_hold may keep the original as full4's run dir; readiness does not depend on that).
+    # Media: the run form's oracle video, else its scene preview (or its standard twin's, same service); else the media
+    # already chosen stays, marked with the service it was made on (build_data labels it as such, never as the run form's
+    # engine), except an S3 one the RT rule would hide (not H100-verified), which goes.
+    if a.show_all:
+        run_forms = registry_run_forms(reg)
+        if pt is not None and rd_basis.startswith('registry (registrar per_task.json'):
+            ptf = {x.get('dir'): x.get('run_form') for v in pt['tasks'].values() for x in v['modes'].values() if x.get('ready') is True}
+            if (nd := sorted(d for d in ptf if ptf[d] != run_forms.get(d))):
+                print(f'sim label: per_task.json run_form differs from the registry rule on {len(nd)} mode dirs '
+                      f'(per_task.json used), e.g. {nd[:3]}')
+            run_forms = {d: f for d, f in ptf.items() if f}
+        rd_dirs = {x['dir']: x for v in rd_test.values() for x in v['modes'].values()}
+        relab = collections.Counter()
+        for name, row in out.items():
+            x = rd_dirs.get(name)
+            if row['split'] != 'test' or not row.get('show') or row.get('hidden') or row.get('form_of') or not (x and x['ready']):
+                continue
+            rf = run_forms.get(name)
+            svc = migrated_service(reg.get(rf) or {})
+            if not svc:
+                raise SystemExit(f'gate: {name} is ready (decision 87b) but its run form {rf!r} is not on S1 / S2: aborting')
+            orig = row.get('service')
+            if row['publish']:
+                media_svc = (row.get('via_form') or {}).get('service') or orig
+            elif (row.get('preview') or {}).get('src'):
+                media_svc = (row['preview'].get('via_form') or {}).get('service') or orig
+            else:
+                media_svc = None
+            if orig == svc and media_svc in (None, svc):
+                continue
+            key = (base_of(root_of(name)), mode_of(name, reg[name].get('provenance') or {}, reg[name]['subset']))
+            form_oracle = _rd_has_oracle(reg[rf])
+            keep = [b for b in (row.get('badges') or []) if not b.startswith(('video pending', 'ready:')) and b != 'nop pending'
+                    and not (b == 'no scripted oracle (EFE evidence)' and form_oracle)]
+            own_video = row['video'] if row['publish'] and not row.get('via_form') else None
+            fv = out.get(rf, {}).get('form_video') if rf in lendable else None
+            pv = None
+            if not fv:
+                pv = next((dict(p, via_form={'form': f, 'service': s}) for f, s, td in valid_forms(key[0], key[1])
+                           if f == rf and not black(s, key[1]) and (p := form_preview(f, td))), None)
+            if not fv and not pv and key[1] == 'privileged':
+                std_rf = run_forms.get(RD_SUFFIX.sub('', name) + '-standard')
+                pv = next((dict(p, via_form={'form': f, 'service': s}, twin=True)
+                           for f, s, td in sorted(valid_forms(key[0], 'standard'), key=lambda y: y[0] != std_rf)
+                           if s == svc and not black(s, 'standard') and (p := form_preview(f, td))), None)
+            if (fv or pv) and own_video and not (orig == 'S3 isaac51' and name not in h100):
+                row['original_video'] = dict(own_video, service=orig)   # the 'Originally' link (never an RT-hidden one)
+            if fv:
+                row['video'] = dict(fv, via_form=rf)
+                row['publish'], row['reason'] = True, None
+                row['via_form'] = {'form': rf, 'service': svc}
+                row['digest_rule'] = {'video': f'from core form {rf}', **{f'form_{k}': v for k, v in (out[rf].get('digest_rule') or {}).items()}}
+                row['nop_pending'] = out[rf].get('nop_pending')
+                row.pop('preview', None)
+                row['badges'] = keep + (['nop pending'] if row['nop_pending'] else [])
+                relab[(row['bench'], 'oracle video of the run form')] += 1
+            elif pv:
+                row['publish'], row['video'] = False, None
+                row.pop('via_form', None)
+                row['preview'] = pv
+                row['nop_pending'] = None
+                row.pop('digest_rule', None)
+                if pv.get('digest_rule'):
+                    row['digest_rule'] = {f'form_preview_{k}': v for k, v in pv['digest_rule'].items()}
+                row['badges'] = [READY_BADGE] + keep
+                relab[(row['bench'], 'scene preview of the run form' + (' (standard twin)' if pv.get('twin') else ''))] += 1
+            elif media_svc == 'S3 isaac51' and name not in h100:
+                row['publish'], row['video'], row['nop_pending'] = False, None, None
+                row.pop('via_form', None)
+                row.pop('preview', None)
+                row.pop('digest_rule', None)
+                row['badges'] = [READY_PENDING] + keep
+                relab[(row['bench'], 'no picture (the original S3 media is not H100-verified)')] += 1
+            elif media_svc:
+                row['media_service'] = media_svc               # build_data: labelled with this engine, not the run form's
+                row['badges'] = ([] if row['publish'] else [READY_BADGE]) + keep + (['nop pending'] if row.get('nop_pending') else [])
+                relab[(row['bench'], f'original media kept ({media_svc})')] += 1
+            else:
+                row['badges'] = [READY_PENDING] + keep
+                relab[(row['bench'], 'no picture yet')] += 1
+            row['service'], row['ready'] = svc, True
+            row['ready_form'] = {'form': rf, 'service': svc}
+            row['original_service'] = orig
+            row['sim_label_rule'] = f'decision 87b ready via {rf} on {svc} (owner 12-15; was {orig or "no service"})'
+        for (b, how), n in sorted(relab.items()):
+            print(f'sim label (owner 12-15): {n:4d} {b}: shown on the run form engine; media: {how}')
 
     seen = sorted({i for r in out.values() for i in (r.get('images') or {})})
     image_table = {i: {'service': IMAGE_SERVICE.get(i, ('unknown',))[0],
