@@ -8,6 +8,9 @@ the initial state for an initial-state video), at most 640 px wide, as a JPEG un
 A frame that is nearly black or white (mean luma outside 35..225) or noisy (JPEG > 0.25 bytes/pixel) is retried at
 30% / 80% / the poster, then on the next five candidate tasks; if none passes, the try closest to mid-grey is kept.
 A suite with no video in a split gets no entry: the pages draw a generated placeholder for it.
+Owner review overrides (lead 12-16): COVER_SKIP task ids are never a cover (their clips show a flaw a cover must not
+feature); COVER_PIN fixes a (split, suite) cover to one task and its exact clip, and stops the build if that task no longer
+shows that clip (re-check the pin, never a silent re-pick).
 
 Reads only the public data (data/tasks-<split>.json, data/media.json) and the public media files, so a cover can only
 show what the site already shows. Writes data/covers.json (covers, and each suite's task-level simulator names) and media/covers/. Idempotent; stale covers are removed.
@@ -24,6 +27,11 @@ from pathlib import Path
 
 RANK = {'oracle': 0, 'efe-pool-oracle': 1, 'oracle-twin': 2, 'efe-demo': 3, 'probe': 4, 'efe-demo-base': 5, 'initial': 6, 'nop-preview': 7}
 AT, WIDTH = 0.55, 640
+# owner flag 12-16: the maniguard cabinet-pickup oracle clips carry the object with a sticky grasp (visible finger gaps)
+COVER_SKIP = re.compile(r'^maniguard-cabinet-pickup-')
+# (split, suite) -> (task, its web video, frame position): the jar-transport i13 privileged oracle clip (two-finger grasp),
+# at the jar carried in the grasp (13.3 s of the 20 s web video; the owner-reviewed frame)
+COVER_PIN = {('test', 'maniguard'): ('maniguard-jar-transport-i13-privileged', 'media/maniguard/39145baad456.mp4', 0.665)}
 
 
 SLUG = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*$')
@@ -40,7 +48,7 @@ def public_path(root: Path, rel) -> Path | None:
 
 def ranked(tasks: list[dict], media: dict) -> list[dict]:
     cands = [t for t in tasks if isinstance(t.get('media'), dict) and t['media'].get('kind') in RANK and not t['media'].get('model')
-             and t['media'].get('video') and t['media'].get('poster')]
+             and t['media'].get('video') and t['media'].get('poster') and not COVER_SKIP.match(t['id'])]
     return sorted(cands, key=lambda t: (RANK[t['media']['kind']], t['media'].get('verdict') != 'solved', not t.get('has_log'),
                                      -float((media.get(t['media']['video']) or {}).get('s') or 0), t['id']))
 
@@ -77,7 +85,7 @@ def frame(src: Path, out: Path, at_s: float | None) -> bool:
     return subprocess.run(cmd).returncode == 0 and out.is_file() and out.stat().st_size > 0
 
 
-def pick(root: Path, cands: list[dict], media: dict, out: Path) -> dict | None:
+def pick(root: Path, cands: list[dict], media: dict, out: Path, at: float | None = None) -> dict | None:
     """The first candidate frame that is neither too dark / bright nor noisy; else the best-scoring try. Writes `out`."""
     tmp, best = out.with_suffix('.try.jpg'), out.with_suffix('.best.jpg')
     best_score, best_t = None, None
@@ -86,7 +94,7 @@ def pick(root: Path, cands: list[dict], media: dict, out: Path) -> dict | None:
         m = t['media']
         video, poster = public_path(root, m['video']), public_path(root, m['poster'])
         dur = float((media.get(m['video']) or {}).get('s') or 0)
-        tries = [(video, dur * f) for f in (AT, 0.3, 0.8)] if video and dur > 0 and m['kind'] != 'initial' else []
+        tries = [(video, dur * f) for f in ((at,) if at is not None else (AT, 0.3, 0.8))] if video and dur > 0 and m['kind'] != 'initial' else []
         tries += [(poster, None)] if poster else []
         for src, at_s in tries:
             if not frame(src, tmp, at_s):
@@ -131,7 +139,15 @@ def main() -> None:
             if not SLUG.match(b):
                 raise SystemExit(f'suite id not usable as a path: {b!r}')
             rel = f'media/covers/{sp}-{b}.jpg'
-            t = pick(root, ranked(by_b[b], media), media, root / rel)
+            cands, at = ranked(by_b[b], media), None
+            if (sp, b) in COVER_PIN:
+                want, clip, at = COVER_PIN[(sp, b)]
+                cands = [t for t in cands if t['id'] == want and t['media']['video'] == clip]
+                if not cands or not public_path(root, clip):
+                    raise SystemExit(f'cover pin {sp}/{b}: {want} no longer shows {clip} (or the file is missing): re-check COVER_PIN')
+            t = pick(root, cands, media, root / rel, at)
+            if (sp, b) in COVER_PIN and not t:
+                raise SystemExit(f'cover pin {sp}/{b}: no usable frame from {COVER_PIN[(sp, b)][1]}')
             if not t:
                 continue
             m = t['media']
@@ -141,7 +157,8 @@ def main() -> None:
         if f.relative_to(root).as_posix() not in made and (f.is_file() or f.is_symlink()):
             f.unlink()
     (root / 'data/covers.json').write_text(json.dumps({'rule': 'oracle > efe-pool-oracle > oracle-twin > efe-demo > probe > efe-demo-base > initial; '
-                                                       'then solved, has log, longer video, task id; frame at 55% (30%/80%/poster/next task if too dark, bright or noisy)',
+                                                       'then solved, has log, longer video, task id; frame at 55% (30%/80%/poster/next task if too dark, bright or noisy)'
+                                                       + ('; pinned: ' + ', '.join(f'{k[0]}/{k[1]}' for k in sorted(COVER_PIN)) if COVER_PIN else ''),
                                                        'covers': covers, 'sims': sims}, separators=(',', ':')))
     n = sum(len(v) for v in covers.values())
     print(f'covers: {n} (' + ', '.join(f'{k} {len(v)}' for k, v in covers.items()) + ')')

@@ -288,8 +288,11 @@ def main() -> None:
             for t in rows:
                 if isinstance(t.get('readiness'), dict):
                     per[base(t)] = t['readiness']
+            # oracle_carried (lead 12-16): oracle-ready tasks with a mode whose oracle is carried over from an earlier version
             return {'tasks': len({base(t) for t in rows}), 'labelled': len(per), 'task_ready': sum(1 for v in per.values() if v.get('task_ready') is True),
-                    'oracle_ready': sum(1 for v in per.values() if v.get('oracle_ready') is True)}
+                    'oracle_ready': sum(1 for v in per.values() if v.get('oracle_ready') is True),
+                    'oracle_carried': sum(1 for v in per.values() if v.get('oracle_ready') is True
+                                          and any(isinstance(x, dict) and x.get('tier') == 'carried' for x in (v.get('modes') or {}).values()))}
         for e in spl['suites']:
             e['readiness'] = rd_counts(by_b.get(e['id'], []))
         spl['readiness'] = rd_counts(ts)

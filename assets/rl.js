@@ -210,8 +210,9 @@ function readyPills(t) {
   return tr + or;
 }
 /** "k/n tasks ready, m/n oracle ready" for a suite or a split (scripts/public_filter.py counts). */
+const CARRIED = 'carried over from an earlier version with identical physics';
 const rdLine = (x) => { const r = x?.readiness; return r && Number.isFinite(r.tasks) && r.labelled > 0
-  ? `${int(r.task_ready)}/${int(r.tasks)} tasks ready, ${int(r.oracle_ready)}/${int(r.tasks)} oracle ready${r.labelled < r.tasks ? ` (${int(r.tasks - r.labelled)} not labelled)` : ''}` : ''; };
+  ? `${int(r.task_ready)}/${int(r.tasks)} tasks ready, ${int(r.oracle_ready)}/${int(r.tasks)} oracle ready${r.oracle_carried > 0 ? ` (${int(r.oracle_carried)} ${CARRIED})` : ''}${r.labelled < r.tasks ? ` (${int(r.tasks - r.labelled)} not labelled)` : ''}` : ''; };
 const robotsLine = (rs) => (rs.length > 1 ? `${rs[0]} and ${rs.length - 1} more` : rs[0] || '');
 const nameTag = (b, sim) => (b === 'sirua-tb' ? '<span class="name-tag"><i aria-hidden="true">✦</i>task builder</span>' : sim.port ? '<span class="name-tag port"><i aria-hidden="true">✦</i>MuJoCo 4 port</span>' : '');
 
@@ -458,7 +459,7 @@ async function taskPage(site) {
     ['Simulator', svcLabels(site).includes(t.simulator) ? `${esc(t.simulator)}${(() => { const o = originalLine(site, t); return o ? `<br><span class="dim">${esc(o)}</span>` : ''; })()}` : esc(t.simulator || '')],
     ['Originally', (() => { const h = HF?.originals?.[SPLIT]?.[t.id]; return t.original && h && h.video   // lead 12-15: the core's own video
       ? `<a class="link" href="${esc(HF.base + h.video)}">${esc(t.original.label || 'originally (oracle video)')}</a>` : ''; })()],
-    ['Readiness', (() => { const ms = rdModes(t); return ms.length ? `task ready ${t.readiness.task_ready === true ? '✓' : '✗'} · oracle ready ${t.readiness.oracle_ready === true ? '✓' : '✗'}<br>${ms.map((m) => `<span class="dim">${esc(m)}:</span> ready ${t.readiness.modes[m].ready === true ? '✓' : '✗'}, own oracle ${t.readiness.modes[m].oracle === true ? '✓' : '✗'}`).join('<br>')}` : ''; })()],
+    ['Readiness', (() => { const ms = rdModes(t); return ms.length ? `task ready ${t.readiness.task_ready === true ? '✓' : '✗'} · oracle ready ${t.readiness.oracle_ready === true ? '✓' : '✗'}<br>${ms.map((m) => `<span class="dim">${esc(m)}:</span> ready ${t.readiness.modes[m].ready === true ? '✓' : '✗'}, own oracle ${t.readiness.modes[m].oracle === true ? '✓' : '✗'}${t.readiness.modes[m].oracle === true && t.readiness.modes[m].tier === 'carried' ? ` <span class="dim">(${esc(CARRIED)})</span>` : ''}`).join('<br>')}` : ''; })()],
     ['Mode', modePill(t.mode)],
     ['Modes', (() => { const sib = all.filter((x) => x.bench === t.bench && baseOf(x.id) === baseOf(t.id)); return sib.length > 1
       ? MODES.filter((m) => sib.some((x) => x.mode === m)).map((m) => { const x = sib.find((y) => y.mode === m); return x.id === t.id

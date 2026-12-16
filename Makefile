@@ -32,6 +32,9 @@ SHOW_ALL ?= 1
 ANSWER_HIDING ?= $(ROOT)/data/task_quality_2026-12-12/answer_hiding/answer_leak_tasks.json
 CARRY_ARCHIVE ?= $(ROOT)/data/mj4_migration/archive_old_variants
 REBASE_CHECK ?= $(ROOT)/data/worktrees/efe-rl-rebase-check/eval/efe/ports/sim_unify/mj4/efe_rebase.py
+# REBASE_LOG (lead 12-16): the MJ4 migration's efe_rebase.jsonl; a carry-over with no archived old dir is rebuilt from it
+# (the registered dir minus the recorded added lines, accepted only if it hashes to the old digest)
+REBASE_LOG ?= $(ROOT)/data/sprint/evidence/mj4_records/efe_rebase.jsonl
 EFE_OLD_REPO ?= $(abspath $(ROOT)/../efe_all/embodied-first-exam)
 EFE      ?= $(ROOT)/embodied-first-exam
 # CACHE: outside the repo and off the shared /tmp
@@ -76,7 +79,7 @@ index: ## Index the existing oracle / no-op / (train-only) model runs into $(CAC
 	  $(if $(wildcard $(BASE_RUNS)),--base-runs $(BASE_RUNS),) --out $(CACHE)/runs_index.json
 
 gate: ## The publishing gate (owner decision 53): $(CACHE)/gate.json, with every held task's reason
-	$(GATE_PY) scripts/gate.py --splits $(SPLITS_DIR) --runs $(CACHE)/runs_index.json --efe $(EFE) --data $(DATA_REPO) --efe-pool $(EFE_POOL) $(if $(wildcard $(H100)),--h100 $(H100),) --harbor-python $(HARBOR_PY) --work $(CACHE)/gate_work --efe-rl-code $(EFE_RL_CODE) --core-set $(CORE_SET) --efe-rl $(EFE_RL) --live $(LIVE_DATA) $(if $(strip $(PER_TASK)),--per-task $(PER_TASK),) $(if $(strip $(PER_TASK_ALL)),--per-task-all $(PER_TASK_ALL),) $(if $(filter 1,$(NOP_PENDING_OK)),--allow-nop-pending,) $(if $(filter 1,$(SHOW_ALL)),--show-all --answer-hiding $(ANSWER_HIDING),) $(if $(filter 1,$(CARRY_OVER)),--carry-over --carry-archive $(CARRY_ARCHIVE) --rebase-check $(REBASE_CHECK) --efe-old-repo $(EFE_OLD_REPO),) --out $(GATE)
+	$(GATE_PY) scripts/gate.py --splits $(SPLITS_DIR) --runs $(CACHE)/runs_index.json --efe $(EFE) --data $(DATA_REPO) --efe-pool $(EFE_POOL) $(if $(wildcard $(H100)),--h100 $(H100),) --harbor-python $(HARBOR_PY) --work $(CACHE)/gate_work --efe-rl-code $(EFE_RL_CODE) --core-set $(CORE_SET) --efe-rl $(EFE_RL) --live $(LIVE_DATA) $(if $(strip $(PER_TASK)),--per-task $(PER_TASK),) $(if $(strip $(PER_TASK_ALL)),--per-task-all $(PER_TASK_ALL),) $(if $(filter 1,$(NOP_PENDING_OK)),--allow-nop-pending,) $(if $(filter 1,$(SHOW_ALL)),--show-all --answer-hiding $(ANSWER_HIDING),) $(if $(filter 1,$(CARRY_OVER)),--carry-over --carry-archive $(CARRY_ARCHIVE) --rebase-check $(REBASE_CHECK) --rebase-log $(REBASE_LOG) --efe-old-repo $(EFE_OLD_REPO),) --out $(GATE)
 
 data: ## Write data/ and build/media_plan.json: the gated tasks only (GATED=0: every registered task, the old preview)
 	rm -rf data/detail

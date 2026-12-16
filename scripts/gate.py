@@ -58,8 +58,13 @@ SELFTEST_TRIAL = 'sha256:508c47cf80cd557780eb372dbaca71a24cb3e49ebd8eee8c70c6be1
 READY_BADGE = 'ready: no oracle video (decision 74)'               # shown with its scene preview
 READY_PENDING = 'ready: scene preview pending (decision 74)'      # valid item, no nop video on record yet
 READY_BLACK = 'ready: privileged replay renders no image (decision 74)'   # privileged topogym form: valid, no picture
-PENDING_BADGES = ('video pending: oracle run', 'video pending: simulator migration',
+# lead 12-16 (site video gap): an oracle trial of the row's form, verifier-passed and with a video, is on record, but no
+# accepted rule ties it to the current content yet: the run exists, the publishing check is what is pending
+PUBLISH_CHECK = 'video pending: publish check'
+PENDING_BADGES = ('video pending: oracle run', PUBLISH_CHECK, 'video pending: simulator migration',
                   'video pending: simulator migration (Newton version bump)')
+# the registry's string form of a decision-64 carry-over (provenance.carry_over), as numbers_all.py reads it
+CARRY_STR = re.compile(r'carry-over from (sha256:)?([0-9a-f]{64}) -> (sha256:)?([0-9a-f]{64})')
 
 IMAGE_SERVICE = {
     'localhost/efe-rl/mj4-base:0.3': ('S1 mj4', 'MuJoCo 4.0.1 (registry provenance of the mj4 variants: "shared MuJoCo 4.0.1 base")'),
@@ -74,6 +79,9 @@ IMAGE_SERVICE = {
     'localhost/efe-rl/mj4-casa-robocasa365:0.1': ('S1 mj4', 'MuJoCo 4.0.1 (casa lane: FROM mj4-base:0.4; mj4_base_check.py LANE_BASE)'),
     'localhost/efe-rl/mj4-molmo:0.3': ('S1 mj4', 'MuJoCo 4.0.1 (sim_unify/bases/mj4-molmo.Dockerfile on mj4-base:0.4; its --no-deps wheels leave '
                                        'the base mujoco 4.0.1 in place; mj4_base_check.py LANE_BASE)'),
+    'localhost/efe-rl/mj4-robopaint:0.6': ('S1 mj4', 'MuJoCo 4.0.1 (sim_unify/bases/mj4-robopaint.Dockerfile: FROM mj4-base:0.3 + libmypaint '
+                                           'and the MuJoCo brush backend, no SAPIEN; mj4_base_check.py LANE_BASE: its first 58 layers '
+                                           'are mj4-base:0.3\'s; the test robopaint runtime forms, lead 12-16)'),
     'pip:mujoco==4.0.1': ('S1 mj4', 'MuJoCo 4.0.1 pinned in the sim recipe (pip install mujoco==4.0.1; the MuJoCo-4 ports of robolab / yamlab / embodiedswe)'),
     'inline:ambench@isaacsim==5.1.0': ('S3 isaac51', 'Isaac Sim 5.1.0 (EFE d069b7e1cf images/ambench/requirements.lock: isaacsim==5.1.0.0; Isaac Lab f4aa17f)'),
     'inline:yamlab@isaacsim==5.1.0': ('S3 isaac51', 'Isaac Sim 5.1.0 (EFE d069b7e1cf images/yamlab/requirements.lock: isaacsim==5.1.0.0; Isaac Lab f4aa17f)'),
@@ -201,6 +209,15 @@ def task_images(env: Path) -> list[str]:
 
 
 PAUSED_BENCHES = {'dexhand'}                    # notice 2026-12-14: paused until rebuilt on the Luna robot
+# lead 12-16: scoped exceptions to a pause, (benchmark, split). Test dexhand: its runtime forms are the Luna -> MuJoCo 4 builds
+# (robot gento-luna-v3.0-sharpa-wave), so "until rebuilt on Luna" no longer holds there; train / val dexhand stays paused
+# (stale, built on the old robot)
+PAUSE_EXCEPT = {('dexhand', 'test')}
+
+
+def paused(e: dict) -> bool:
+    """A registry entry of a paused benchmark, unless its (benchmark, split) is a scoped exception."""
+    return e.get('benchmark') in PAUSED_BENCHES and (e.get('benchmark'), e.get('split')) not in PAUSE_EXCEPT
 CORE_SUBSETS = ('test', 'test_core_other', 'test_rtx')
 TEST_EXT_BENCHES = ('libero', 'robodojo')        # registered test_ext ports (decision 37): clean seeds only
 TWIN_HOLD = ('fix_variant', 'sandbox_variant')
@@ -329,6 +346,11 @@ def gate_readiness(out: dict, reg: dict, sp: str) -> dict:
     return res
 
 
+# numbers_all.py oracle_tier -> the public word (lead 12-16): own trial on these bytes / a per-task record in the registry /
+# carried over from an earlier version whose only differences are whitelisted (identical physics). An unknown tier stops it.
+ORACLE_TIER = {'exact': 'own', 'registry': 'recorded', 'carry': 'carried', 'carry_reg': 'carried'}
+
+
 def trainval_readiness(path: str, regdoc: dict, reg: dict, out: dict, sp: str) -> dict:
     """Owner 12-16: train / val labels exactly as numbers_all.py (the /robo_rsi/ page and WS per_task_all.json): a task = the
     split's root entries (no variant_of) of one benchmark sharing a base name; each listed row maps to its root through the
@@ -355,7 +377,10 @@ def trainval_readiness(path: str, regdoc: dict, reg: dict, out: dict, sp: str) -
         if not isinstance(v, dict) or not v.get('modes'):
             missing.append(name)
             continue
-        tasks[key] = {'modes': {m: {'ready': x.get('ready') is True, 'oracle': x.get('oracle') is True, 'dir': x.get('dir')}
+        if (bad := [x.get('oracle_tier') for x in v['modes'].values() if x.get('oracle') is True and x.get('oracle_tier') not in ORACLE_TIER]):
+            raise SystemExit(f'gate: {key}: unknown oracle_tier {bad[0]!r} in {path}')
+        tasks[key] = {'modes': {m: {'ready': x.get('ready') is True, 'oracle': x.get('oracle') is True, 'dir': x.get('dir'),
+                                    'tier': ORACLE_TIER.get(x.get('oracle_tier')) if x.get('oracle') is True else None}
                                 for m, x in sorted(v['modes'].items())},
                       'task_ready': v.get('task_ready') is True, 'oracle_ready': v.get('oracle_ready') is True}
         mode_dirs[name] = key
@@ -464,6 +489,9 @@ def main() -> None:
     ap.add_argument('--carry-archive', default='', help='MJ4 migration archive of pre-re-base variants (<dir>/<stamp>/<name>)')
     ap.add_argument('--efe-old-repo', default='', help='EFE repo read with git archive only')
     ap.add_argument('--rebase-check', default='', help='efe_rebase.py (sim_unify/mj4) for the MJ4 diff whitelist')
+    ap.add_argument('--rebase-log', default='', help='efe_rebase.jsonl (the MJ4 migration records): an MJ4 carry-over whose old '
+                    'dir is not archived is rebuilt from the registered dir by removing the lines its record lists as added, '
+                    'accepted only if the rebuilt dir hashes to the old digest (lead 12-16)')
     ap.add_argument('--carry-over', action='store_true', help='accept trials of the previous content where the registry '
                     'records a carry-over re-base or an lp_threads_only EFE re-sync (previous dir rebuilt from git and re-hashed)')
     ap.add_argument('--allow-nop-pending', action='store_true', help='decision 66: a task with a passing oracle trial but no '
@@ -473,6 +501,15 @@ def main() -> None:
                     'without it no GPU-pinned trial digest is accepted')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
+    rebase_log = collections.defaultdict(list)          # variant -> efe_rebase.jsonl records (lead 12-16)
+    if a.rebase_log:
+        if not Path(a.rebase_log).is_file():
+            raise SystemExit(f'--rebase-log {a.rebase_log}: missing')
+        for line in Path(a.rebase_log).read_text().splitlines():
+            if line.strip():
+                x = json.loads(line)
+                if x.get('variant'):
+                    rebase_log[x['variant']].append(x)
     sd = Path(a.splits)
     regdoc = json.loads((sd / 'registry.json').read_text())
     reg = regdoc['tasks']
@@ -504,7 +541,23 @@ def main() -> None:
         check, which may recompute digests) is asked lazily, in that order."""
         c = [r for r in rows if ok(r, want) and (seeds is None or r.get('seed') in seeds)]
         c.sort(key=lambda r: (not r.get('video'), r.get('seed') or 0, str(r.get('finished') or '')))
-        return next((r for r in c if accept is None or accept(r)), None)
+        if accept is None:
+            return c[0] if c else None
+        # lead 12-16: among trials with (or without) a video, one of the current bytes (exact / 55a / 56 / seed) first,
+        # then a carry-over of checked old bytes, then a registry-cited GPU trial (the weakest evidence; it never
+        # displaces a trial an earlier release showed)
+        fallback = None
+        for r in c:
+            rule = accept(r)
+            if not rule:
+                continue
+            txt = str(rule.get('rule') if isinstance(rule, dict) else rule)
+            key = (not r.get('video'), 2 if 'cited GPU trial' in txt else 1 if 'carry-over' in txt else 0)
+            if key == (False, 0):
+                return r
+            if fallback is None or key < fallback[0]:
+                fallback = (key, r)
+        return fallback[1] if fallback else None
 
     def efe_validated(e) -> bool:
         p = e['path']
@@ -702,6 +755,54 @@ def main() -> None:
                     raise RuntimeError(f'{rel}: a changed line is not an rcb-monitor thread entry or a comment: {l[:120]!r}')
         return changed
 
+    def recorded_digests(e: dict) -> set:
+        """The digests whose oracle videos count toward PUBLISH_CHECK (lead 12-16): the registry digest and the old digests the
+        registry records as carried over to it (rebase dict, the carry_over string, cited old GPU trials, an lp_threads_only
+        re-sync). A video of any other content does not make the run 'exist' for this task."""
+        prov = e.get('provenance') or {}
+        out = {e['digest']}
+        rb = prov.get('rebase') if isinstance(prov.get('rebase'), dict) else {}
+        if rb.get('status') == 'carry-over' and rb.get('to') == e['digest'] and isinstance(rb.get('from'), str):
+            out.add(rb['from'])
+        co = prov.get('carry_over')
+        if isinstance(co, str) and (cs := CARRY_STR.search(co)) and f'sha256:{cs.group(4)}' == e['digest']:
+            out.add(f'sha256:{cs.group(2)}')
+        if isinstance(co, dict):
+            out |= {g['trial_digest'] for g in co.get('old_gpu_trials') or [] if isinstance(g, dict) and isinstance(g.get('trial_digest'), str)}
+        es = prov.get('efe_sync') if isinstance(prov.get('efe_sync'), dict) else {}
+        if es.get('change') == ['lp_threads_only'] and isinstance((es.get('supersedes') or {}).get('digest'), str):
+            out.add(es['supersedes']['digest'])
+        return out
+
+    def rebuild_old(name: str, e: dict, new_dir: Path, old: str, tmp: Path) -> Path:
+        """Lead 12-16: the old bytes of an MJ4 carry-over re-base that the archive does not hold, rebuilt from the registered
+        dir: its efe_rebase.jsonl record (new digest = the registry's, old digest = old, check ok) lists the lines the re-base
+        added; exactly those are removed again. Accepted only if the rebuilt dir hashes to the old digest; any other case
+        raises (fail closed). The efe_rebase.py whitelist check then runs on it as on an archived dir."""
+        import shutil
+        recs = [x for x in rebase_log.get(name, []) if (x.get('rebase') or {}).get('digest') == e['digest']
+                and (x.get('rebase') or {}).get('old_digest') == old and (x.get('check') or {}).get('ok') is True]
+        if not recs:
+            raise RuntimeError('no efe_rebase.jsonl record of this old -> new re-base with its check ok')
+        od = tmp / 'rebuilt' / name
+        shutil.copytree(new_dir, od, symlinks=True)
+        for rel, lines in sorted(((recs[-1].get('check') or {}).get('diff_lines') or {}).items()):
+            f = od / rel
+            if f.is_symlink() or not f.is_file() or not f.resolve().is_relative_to(od.resolve()):
+                raise RuntimeError(f'{rel}: not a regular file in the task dir')
+            src = f.read_text().splitlines(keepends=True)
+            for l in lines:
+                if not l.startswith('+'):
+                    raise RuntimeError(f'{rel}: the record lists a removed line; only added lines can be taken out again')
+                i = next((i for i, x in enumerate(src) if x.rstrip('\n') == l[1:]), None)
+                if i is None:
+                    raise RuntimeError(f'{rel}: a recorded added line is not in the registered dir')
+                del src[i]
+            f.write_text(''.join(src))
+        if td_helper.digest(od) != old:
+            raise RuntimeError('the rebuilt dir does not hash to the old digest')
+        return od
+
     def carry_over(name: str) -> dict:
         """Decision 64a: trials of the task's previous content count only if (1) the registry lists old -> new
         (provenance.rebase {status carry-over, from, to = registry digest} or provenance.efe_sync {supersedes.digest,
@@ -716,11 +817,14 @@ def main() -> None:
         prov = e.get('provenance') or {}
         rb = prov.get('rebase') if isinstance(prov.get('rebase'), dict) else {}
         es = prov.get('efe_sync') if isinstance(prov.get('efe_sync'), dict) else {}
+        cs = CARRY_STR.search(prov['carry_over']) if isinstance(prov.get('carry_over'), str) else None
         old, kind = None, None
         if rb.get('status') == 'carry-over' and rb.get('to') == e['digest'] and isinstance(rb.get('from'), str):
             old, kind = rb['from'], 'mj4'
         elif es.get('change') == ['lp_threads_only'] and isinstance((es.get('supersedes') or {}).get('digest'), str):
             old, kind = es['supersedes']['digest'], 'core'
+        elif cs and f'sha256:{cs.group(4)}' == e['digest']:   # lead 12-16: the string form (numbers_all.py reads it too)
+            old, kind = f'sha256:{cs.group(2)}', 'mj4'
         if not old:
             return carried[name]
         import subprocess, tempfile
@@ -734,6 +838,9 @@ def main() -> None:
                     if not a.carry_archive:
                         raise RuntimeError('no --carry-archive')
                     od = next((d for d in sorted(Path(a.carry_archive).glob(f'*/{name}')) if d.is_dir() and td_helper.digest(d) == old), None)
+                    src_note = None
+                    if od is None and a.rebase_log:
+                        od, src_note = rebuild_old(name, e, new_dir, old, Path(tmp)), 'rebuilt from the registered dir (efe_rebase.jsonl lines removed)'
                     if od is None:
                         raise RuntimeError('no archived dir hashes to the old digest')
                     if not a.rebase_check:
@@ -745,7 +852,7 @@ def main() -> None:
                             break
                     else:
                         raise RuntimeError(f'efe_rebase.py check failed: {(r.stdout or r.stderr)[-200:]}')
-                    proof, src = f"efe_rebase.py check {'(kind b)' if extra else '(kind a)'} ok", str(od)
+                    proof, src = f"efe_rebase.py check {'(kind b)' if extra else '(kind a)'} ok", src_note or str(od)
                 else:
                     commit = str((es.get('supersedes') or {}).get('efe_commit') or '')
                     rel = f"tasks/{e['benchmark']}/{name}"
@@ -760,6 +867,14 @@ def main() -> None:
                 if td_helper.declares_gpu(od):
                     for g, x in td_helper.candidate_digests(od).items():
                         carried[name][x] = dict(label, rule='carry-over (decision 64a) + decision 56', gpu=g)
+                # lead decision 12-16 (a3): the GPU trials the registry's carry_over record cites for the old digest
+                # (auditor-verified entries), accepted only here, i.e. once the old -> new proof above has passed
+                co = prov.get('carry_over') if isinstance(prov.get('carry_over'), dict) else {}
+                for g in co.get('old_gpu_trials') or []:
+                    if (isinstance(g, dict) and g.get('registered_digest') == old and isinstance(g.get('trial_digest'), str)
+                            and re.fullmatch(r'sha256:[0-9a-f]{64}', g['trial_digest'])):
+                        carried[name].setdefault(g['trial_digest'], dict(label, rule='carry-over (decision 64a) + cited GPU trial',
+                                                                         gpu=g.get('gpu'), seed=g.get('seed'), state=g.get('of')))
         except HELPER_ROW_ERRORS + (subprocess.CalledProcessError,) as x:   # this task's content / archive: fail closed
             carried[name] = {}
             print(f'carry-over: {name}: {type(x).__name__}: {str(x)[:200]}: nothing accepted')
@@ -787,7 +902,7 @@ def main() -> None:
     # until its replacement is published, so it is gated too; an unmarked task outside the pools is not
     in_pool = {n for n, _ in scope}
     scope += [(n, reg[n]['split']) for n in sorted(live) if n in reg and n not in in_pool and reg[n]['split'] in ('train', 'val')
-              and (marker(reg[n]) or reg[n]['benchmark'] in PAUSED_BENCHES)]
+              and (marker(reg[n]) or paused(reg[n]))]
     scope += [(n, 'test') for n, e in reg.items() if e['split'] == 'test']
     for name, sp in scope:
         e = reg[name]
@@ -857,11 +972,11 @@ def main() -> None:
         v = prov.get('validation')
         mine = by_task.get(name, [])
         o = n = None
-        if isinstance(v, dict):
-            if not v.get('oracle') and not v.get('oracle_trial'):
-                row['reason'] = ('admitted on an Opus success only (decision 47): no oracle' if v.get('opus_privileged')
-                                 else 'no oracle evidence in the registry record')
-                continue
+        if isinstance(v, dict) and v.get('opus_privileged') and not v.get('oracle') and not v.get('oracle_trial'):
+            row['reason'] = 'admitted on an Opus success only (decision 47): no oracle'
+            continue
+        if isinstance(v, dict) and (v.get('oracle') or v.get('oracle_trial')):
+            # (a record without an oracle entry: the task's own trials below, digest-checked as for any task; lead 12-16)
             if isinstance(v.get('oracle_trial'), str):        # roboarc2 style: anchored trial dirs
                 rel = '/' + v['oracle_trial'].split('/', 1)[-1]
                 o = next((r for r in mine if r['agent'] == 'oracle' and r['dir'].endswith(rel) and ok(r, (1, 1.0, True), clean)), None)
@@ -929,7 +1044,7 @@ def main() -> None:
                     return v.rsplit('/', 1)[-1]
         return None
     marked = {n: w for n, r in out.items() if r['publish']
-              and (w := marker(reg[n]) or (f"paused benchmark ({reg[n]['benchmark']})" if reg[n]['benchmark'] in PAUSED_BENCHES else None))}
+              and (w := marker(reg[n]) or (f"paused benchmark ({reg[n]['benchmark']})" if paused(reg[n]) else None))}
     if a.show_all:                                       # decision 67: shown regardless (video QA ones are hidden above)
         marked = {}
     for name, why in marked.items():                     # pass 1: marked tasks not live are never newly published
@@ -971,7 +1086,7 @@ def main() -> None:
         for f in sorted(n for n, r in out.items() if r.get('form_of') == base
                         and mode_of(n, reg[n].get('provenance') or {}, reg[n]['subset']) == mode
                         and not marker(reg[n]) and not (reg[n].get('provenance') or {}).get('qa_hold')
-                        and reg[n]['benchmark'] not in PAUSED_BENCHES and n not in HOLD_TASKS):
+                        and not paused(reg[n]) and n not in HOLD_TASKS):
             ef, rf = reg[f], out[f]
             mig = (ef.get('provenance') or {}).get('migration') or {}
             if not rf.get('nop') or not (rf.get('oracle') or scene_ok(mig.get('scene_check'))):
@@ -1029,7 +1144,7 @@ def main() -> None:
         forms = collections.defaultdict(list)
         for n, r in out.items():
             if (r.get('form_of') and r['publish'] and r.get('video') and not marker(reg[n])
-                    and reg[n]['benchmark'] not in PAUSED_BENCHES and n not in HOLD_TASKS):
+                    and not paused(reg[n]) and n not in HOLD_TASKS):
                 # a stale / efe_sync_pending form (its core was re-versioned) lends no video, as for previews (review r35)
                 forms[(r['form_of'], mode_of(n, reg[n].get('provenance') or {}, reg[n]['subset']))].append(n)
         lendable = {n for v in forms.values() for n in v}   # forms whose oracle video may show on their core row
@@ -1095,6 +1210,9 @@ def main() -> None:
                     badges.append('video pending: simulator migration')
                 elif meta.get('oracle') == 'none' or (e.get('provenance') or {}).get('oracle') == 'none':
                     badges.append('no scripted oracle (EFE evidence)')
+                elif any(r['agent'] == 'oracle' and r.get('normal') and r.get('video') and r.get('success') in (1, 1.0, True)
+                         and r.get('digest') in recorded_digests(e) for r in by_task.get(name, [])):
+                    badges.append(PUBLISH_CHECK)        # the run and its video exist; no rule accepts it for this content yet
                 else:
                     badges.append('video pending: oracle run')
             if 'no scripted oracle (EFE evidence)' in badges and row.get('service'):   # lead: the service nop run as a scene preview
@@ -1112,7 +1230,7 @@ def main() -> None:
                 for f in sorted(n for n, r in out.items() if r.get('form_of') == key[0]
                                 and mode_of(n, reg[n].get('provenance') or {}, reg[n]['subset']) == key[1]
                                 and not marker(reg[n]) and not (reg[n].get('provenance') or {}).get('qa_hold')
-                                and reg[n]['benchmark'] not in PAUSED_BENCHES):   # only a form nothing holds (review r35)
+                                and not paused(reg[n])):   # only a form nothing holds (review r35)
                     ef = reg[f]
                     tdf = task_dirs.get(f) or resolve_task_path(ef['path'], Path(a.efe), Path(a.efe_rl) if a.efe_rl else None)
                     try:
@@ -1136,7 +1254,7 @@ def main() -> None:
                 if len(badges) == 1 and badges[0] in PENDING_BADGES:
                     # decision 74: a core test item whose own dir (native) or a registered form nothing holds is on one of
                     # the 5 services with nop-0 evidence is a ready item; it shows a scene preview instead of "pending"
-                    native = bool(row.get('service') and badges[0] == 'video pending: oracle run' and row.get('nop')
+                    native = bool(row.get('service') and badges[0] in ('video pending: oracle run', PUBLISH_CHECK) and row.get('nop')
                                   and (not e['subset'].startswith('test_rtx') or row['service'] == 'S3 isaac51'))
                     # an RT original on a non-S3 mapping (roboarc Nyx: its image is S5 for the raster renderer only) is ready
                     # only via a form; an S3 Isaac RT row is on its service (the RT rule hides its video, not its readiness)
@@ -1354,6 +1472,10 @@ def main() -> None:
         sh = collections.Counter((r['split'], bool(r.get('show')), bool(r['publish'])) for r in out.values())
         print('show-all: ' + ', '.join(f"{sp} shown {sh[(sp, True, True)] + sh[(sp, True, False)]} (video {sh[(sp, True, True)]})"
                                        for sp in ('train', 'val', 'test')))
+    for n_, r in sorted(out.items()):                    # lead 12-16 (a3): rows shown on a registry-cited GPU trial
+        dr = (r.get('digest_rule') or {}).get('oracle') or {}
+        if r['publish'] and 'cited GPU trial' in str(dr.get('rule')):
+            print(f"carry-over: cited GPU trial: {n_} (trial {str(dr.get('trial_digest'))[:19]}..., old {str(dr.get('from_digest'))[:19]}...)")
     tot = collections.Counter((r['split'], r['publish']) for r in out.values())
     print(f'{a.out}: ' + ', '.join(f'{sp} {tot[(sp, True)]}/{tot[(sp, True)] + tot[(sp, False)]}' for sp in ('train', 'val', 'test')))
     for k, n in sorted(c.items()):

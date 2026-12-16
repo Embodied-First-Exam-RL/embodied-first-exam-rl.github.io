@@ -118,8 +118,11 @@ def readiness_of(rdn: dict | None, sp: str, name: str, bench: str) -> dict | Non
         v = ((rdn.get(sp) or {}).get('tasks') or {}).get(f"{bench}|{re.sub(r'-(standard|privileged|realtime)$', '', name)}")
     if not isinstance(v, dict):
         return None
+    # tier (train / dev, lead 12-16): 'own' / 'recorded' / 'carried' for a mode with oracle, else absent
     return {'task_ready': v['task_ready'] is True, 'oracle_ready': v['oracle_ready'] is True,
-            'modes': {m: {'ready': x.get('ready') is True, 'oracle': x.get('oracle') is True} for m, x in sorted(v['modes'].items())}}
+            'modes': {m: {'ready': x.get('ready') is True, 'oracle': x.get('oracle') is True,
+                          **({'tier': x['tier']} if x.get('oracle') is True and x.get('tier') in ('own', 'recorded', 'carried') else {})}
+                      for m, x in sorted(v['modes'].items())}}
 
 
 def norm(s: str) -> str:

@@ -215,8 +215,8 @@ class Readiness87b(unittest.TestCase):
                'm-i00-tv2-mj4-privileged': {'split': 'val', 'benchmark': 'mw', 'variant_of': 'm-i00-privileged'}}
         out = {'m-i00-tv2-mj4-standard': {'split': 'val', 'show': True}, 'm-i00-tv2-mj4-privileged': {'split': 'val', 'show': True},
                'm-i00-standard': {'split': 'val', 'hidden': True}}
-        modes = {'standard': {'ready': True, 'oracle': True, 'dir': 'm-i00-standard'},
-                 'privileged': {'ready': True, 'oracle': False, 'dir': 'm-i00-privileged'}}
+        modes = {'standard': {'ready': True, 'oracle': True, 'oracle_tier': 'carry', 'dir': 'm-i00-standard'},
+                 'privileged': {'ready': True, 'oracle': False, 'oracle_tier': None, 'dir': 'm-i00-privileged'}}
         doc = {'summary': {'registry': 'abc', 'content_sha256': 'X'},
                'tasks': {'val|mw|m-i00': {'modes': modes, 'task_ready': True, 'oracle_ready': False}}}
         with tempfile.TemporaryDirectory() as d:
@@ -225,12 +225,26 @@ class Readiness87b(unittest.TestCase):
             r = self.g.trainval_readiness(str(p), {'content_sha256': 'X'}, reg, out, 'val')
             self.assertEqual(r['mode_dirs'], {'m-i00-tv2-mj4-standard': 'val|mw|m-i00', 'm-i00-tv2-mj4-privileged': 'val|mw|m-i00'})
             self.assertTrue(r['tasks']['val|mw|m-i00']['task_ready'])
+            self.assertEqual(r['tasks']['val|mw|m-i00']['modes']['standard']['tier'], 'carried')   # lead 12-16: public tier word
+            self.assertIsNone(r['tasks']['val|mw|m-i00']['modes']['privileged']['tier'])
+            modes['standard']['oracle_tier'] = 'guess'
+            p.write_text(json.dumps(doc))
+            with self.assertRaises(SystemExit):                      # an unknown tier on an oracle-ready mode stops it
+                self.g.trainval_readiness(str(p), {'content_sha256': 'X'}, reg, out, 'val')
+            modes['standard']['oracle_tier'] = 'carry'
+            p.write_text(json.dumps(doc))
             with self.assertRaises(SystemExit):                      # another registry
                 self.g.trainval_readiness(str(p), {'content_sha256': 'Y'}, reg, out, 'val')
             doc['tasks'] = {}
             p.write_text(json.dumps(doc))
             with self.assertRaises(SystemExit):                      # a listed row without a label
                 self.g.trainval_readiness(str(p), {'content_sha256': 'X'}, reg, out, 'val')
+
+    def test_pause_exception_is_scoped(self):
+        self.assertFalse(self.g.paused({'benchmark': 'dexhand', 'split': 'test'}))    # lead 12-16: test dexhand (Luna MJ4 forms)
+        self.assertTrue(self.g.paused({'benchmark': 'dexhand', 'split': 'train'}))
+        self.assertTrue(self.g.paused({'benchmark': 'dexhand', 'split': 'val'}))
+        self.assertFalse(self.g.paused({'benchmark': 'robocasa', 'split': 'train'}))
 
     def test_registry_run_forms(self):
         reg = {
