@@ -329,6 +329,41 @@ def gate_readiness(out: dict, reg: dict, sp: str) -> dict:
     return res
 
 
+def trainval_readiness(path: str, regdoc: dict, reg: dict, out: dict, sp: str) -> dict:
+    """Owner 12-16: train / val labels exactly as numbers_all.py (the /robo_rsi/ page and WS per_task_all.json): a task = the
+    split's root entries (no variant_of) of one benchmark sharing a base name; each listed row maps to its root through the
+    variant_of chain. The file must be made from this registry; a listed row without a label stops the build."""
+    doc = json.loads(Path(path).read_text())
+    summ = doc.get('summary') if isinstance(doc.get('summary'), dict) else {}
+    if not regdoc.get('content_sha256') or summ.get('content_sha256') != regdoc['content_sha256']:
+        raise SystemExit(f'gate: {path} was not made from this registry ({str(summ.get("registry"))[:10]}): '
+                         f're-run numbers_all.py --rev <this registry> --publish <path>')
+    tasks, mode_dirs, missing = {}, {}, []
+    for name, r in out.items():
+        if r.get('split') != sp or not (r.get('show') if 'show' in r else r.get('publish')):
+            continue
+        k, seen = name, {name}
+        while reg[k].get('variant_of') in reg:
+            k = reg[k]['variant_of']
+            if k in seen:
+                raise SystemExit(f'gate: variant_of cycle through {k} (row {name})')
+            seen.add(k)
+        if reg[k].get('split') != sp:
+            raise SystemExit(f'gate: {name} ({sp}) has its root {k} in split {reg[k].get("split")}')
+        key = f"{reg[k]['split']}|{reg[k]['benchmark']}|{RD_SUFFIX.sub('', k)}"
+        v = (doc.get('tasks') or {}).get(key)
+        if not isinstance(v, dict) or not v.get('modes'):
+            missing.append(name)
+            continue
+        tasks[key] = {'modes': {m: {'ready': x.get('ready') is True, 'oracle': x.get('oracle') is True, 'dir': x.get('dir')}
+                                for m, x in sorted(v['modes'].items())},
+                      'task_ready': v.get('task_ready') is True, 'oracle_ready': v.get('oracle_ready') is True}
+        mode_dirs[name] = key
+    if missing:
+        raise SystemExit(f'gate: {len(missing)} listed {sp} rows have no numbers_all.py label, e.g. {missing[:3]}')
+    return {'basis': f"numbers_all.py (registry {str(summ.get('registry'))[:10]})", 'tasks': tasks, 'mode_dirs': mode_dirs}
+
+
 REF_LINE = re.compile(r'^\s*reference\s*=\s*"mj4-opus-recorded \([^"\n]*\)"\s*$')   # decision 55a: added after part of the trials
 
 
@@ -424,6 +459,8 @@ def main() -> None:
     ap.add_argument('--answer-hiding', default='', help='answer_leak_tasks.json (badge_tasks: "answer hiding pending")')
     ap.add_argument('--per-task', default='', help='decision 87b: the registrar\'s numbers.py --per-task JSON (used only if made from '
                     'this registry, checked through --data\'s git); without it the gate computes the same from the registry')
+    ap.add_argument('--per-task-all', default='', help='owner 12-16: numbers_all.py --publish JSON (train / val task labels; '
+                    'the /robo_rsi/ source); must be made from this registry (summary.content_sha256), else the build stops')
     ap.add_argument('--carry-archive', default='', help='MJ4 migration archive of pre-re-base variants (<dir>/<stamp>/<name>)')
     ap.add_argument('--efe-old-repo', default='', help='EFE repo read with git archive only')
     ap.add_argument('--rebase-check', default='', help='efe_rebase.py (sim_unify/mj4) for the MJ4 diff whitelist')
@@ -1205,8 +1242,9 @@ def main() -> None:
         print('decision 87b: per_task.json is missing or from another registry: computed from this registry instead')
     readiness = {'test': {'basis': rd_basis, 'tasks': rd_test,
                           'mode_dirs': {x['dir']: t for t, v in rd_test.items() for x in v['modes'].values()}},
-                 'train': {'basis': 'gate rows (published or decision-74 ready on S1 / S2; own oracle trial)', 'tasks': gate_readiness(out, reg, 'train')},
-                 'val': {'basis': 'gate rows (published or decision-74 ready on S1 / S2; own oracle trial)', 'tasks': gate_readiness(out, reg, 'val')}}
+                 **({sp: trainval_readiness(a.per_task_all, regdoc, reg, out, sp) for sp in ('train', 'val')} if a.per_task_all else
+                    {sp: {'basis': 'gate rows (published or decision-74 ready on S1 / S2; own oracle trial)',
+                          'tasks': gate_readiness(out, reg, sp)} for sp in ('train', 'val')})}
     if core is not None and (extra := sorted(set(rd_test) - core)):
         print(f'decision 87b: WARNING {len(extra)} labelled test tasks are not in core_set.toml, e.g. {extra[:3]}')
     for sp, v in readiness.items():

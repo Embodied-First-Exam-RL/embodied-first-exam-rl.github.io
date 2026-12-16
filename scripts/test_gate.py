@@ -208,6 +208,30 @@ class Readiness87b(unittest.TestCase):
         reg['x-realtime'] = {'provenance': {}, 'subset': 'train'}
         self.assertFalse(self.g.gate_readiness(out, reg, 'train')['b|x']['task_ready'])   # an unlisted sibling mode counts
 
+    def test_trainval_readiness_from_numbers_all(self):
+        reg = {'m-i00-standard': {'split': 'val', 'benchmark': 'mw'}, 'm-i00-privileged': {'split': 'val', 'benchmark': 'mw'},
+               'm-i00-tv2-mj4-standard': {'split': 'val', 'benchmark': 'mw', 'variant_of': 'm-i00-tv2-standard'},
+               'm-i00-tv2-standard': {'split': 'val', 'benchmark': 'mw', 'variant_of': 'm-i00-standard'},
+               'm-i00-tv2-mj4-privileged': {'split': 'val', 'benchmark': 'mw', 'variant_of': 'm-i00-privileged'}}
+        out = {'m-i00-tv2-mj4-standard': {'split': 'val', 'show': True}, 'm-i00-tv2-mj4-privileged': {'split': 'val', 'show': True},
+               'm-i00-standard': {'split': 'val', 'hidden': True}}
+        modes = {'standard': {'ready': True, 'oracle': True, 'dir': 'm-i00-standard'},
+                 'privileged': {'ready': True, 'oracle': False, 'dir': 'm-i00-privileged'}}
+        doc = {'summary': {'registry': 'abc', 'content_sha256': 'X'},
+               'tasks': {'val|mw|m-i00': {'modes': modes, 'task_ready': True, 'oracle_ready': False}}}
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, 'all.json')
+            p.write_text(json.dumps(doc))
+            r = self.g.trainval_readiness(str(p), {'content_sha256': 'X'}, reg, out, 'val')
+            self.assertEqual(r['mode_dirs'], {'m-i00-tv2-mj4-standard': 'val|mw|m-i00', 'm-i00-tv2-mj4-privileged': 'val|mw|m-i00'})
+            self.assertTrue(r['tasks']['val|mw|m-i00']['task_ready'])
+            with self.assertRaises(SystemExit):                      # another registry
+                self.g.trainval_readiness(str(p), {'content_sha256': 'Y'}, reg, out, 'val')
+            doc['tasks'] = {}
+            p.write_text(json.dumps(doc))
+            with self.assertRaises(SystemExit):                      # a listed row without a label
+                self.g.trainval_readiness(str(p), {'content_sha256': 'X'}, reg, out, 'val')
+
     def test_registry_run_forms(self):
         reg = {
             'a-i00-standard': {'split': 'test'}, 'a-i00-privileged': {'split': 'test'}, 'b-i00-standard': {'split': 'test'},

@@ -111,9 +111,9 @@ def readiness_of(rdn: dict | None, sp: str, name: str, bench: str) -> dict | Non
     and mode names only. Test: via the registry's core mode dir -> task map; train / dev: (benchmark, base name)."""
     if not rdn:
         return None
-    if sp == 'test':
-        t = ((rdn.get('test') or {}).get('mode_dirs') or {}).get(name)
-        v = ((rdn.get('test') or {}).get('tasks') or {}).get(t) if t else None
+    if sp == 'test' or 'mode_dirs' in (rdn.get(sp) or {}):   # train / dev from numbers_all.py: row -> root task (owner 12-16)
+        t = ((rdn.get(sp) or {}).get('mode_dirs') or {}).get(name)
+        v = ((rdn.get(sp) or {}).get('tasks') or {}).get(t) if t else None
     else:
         v = ((rdn.get(sp) or {}).get('tasks') or {}).get(f"{bench}|{re.sub(r'-(standard|privileged|realtime)$', '', name)}")
     if not isinstance(v, dict):
