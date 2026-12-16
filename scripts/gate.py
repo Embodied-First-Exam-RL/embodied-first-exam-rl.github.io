@@ -82,6 +82,9 @@ IMAGE_SERVICE = {
     'localhost/efe-rl/mj4-robopaint:0.6': ('S1 mj4', 'MuJoCo 4.0.1 (sim_unify/bases/mj4-robopaint.Dockerfile: FROM mj4-base:0.3 + libmypaint '
                                            'and the MuJoCo brush backend, no SAPIEN; mj4_base_check.py LANE_BASE: its first 58 layers '
                                            'are mj4-base:0.3\'s; the test robopaint runtime forms, lead 12-16)'),
+    'localhost/efe-rl/mj4-robopaint:0.7': ('S1 mj4', 'MuJoCo 4.0.1 (decision 79 apt-public twin of mj4-robopaint:0.6: the same lane plus one '
+                                           'layer that changes only /etc/apt/sources.list.d/debian.sources; mj4_base_check.py LANE_BASE: '
+                                           'mj4-base:0.3 below it unchanged)'),
     'pip:mujoco==4.0.1': ('S1 mj4', 'MuJoCo 4.0.1 pinned in the sim recipe (pip install mujoco==4.0.1; the MuJoCo-4 ports of robolab / yamlab / embodiedswe)'),
     'inline:ambench@isaacsim==5.1.0': ('S3 isaac51', 'Isaac Sim 5.1.0 (EFE d069b7e1cf images/ambench/requirements.lock: isaacsim==5.1.0.0; Isaac Lab f4aa17f)'),
     'inline:yamlab@isaacsim==5.1.0': ('S3 isaac51', 'Isaac Sim 5.1.0 (EFE d069b7e1cf images/yamlab/requirements.lock: isaacsim==5.1.0.0; Isaac Lab f4aa17f)'),

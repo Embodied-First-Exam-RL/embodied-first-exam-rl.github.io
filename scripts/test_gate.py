@@ -18,8 +18,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import re
+
 HERE = Path(__file__).resolve().parent
-CODE = Path(os.environ.get('EFE_RL_CODE') or HERE.parents[1] / 'data/worktrees/efe-rl-site-p2')
+# the workspace root: the first ancestor holding efe-rl/ (the site repo itself, or a worktree under data/worktrees/)
+WS = next((p for p in HERE.parents if (p / 'efe-rl').is_dir()), HERE.parents[1])
+CODE = Path(os.environ.get('EFE_RL_CODE') or WS / 'data/worktrees/efe-rl-site-p2')
+# the gate's decision-56 helper self-test runs on a real anchored task dir (gate.SELFTEST_DIR, an @ports path) against a
+# recorded trial digest, so the gate needs the efe-rl checkout whose data/ports holds it (--efe-rl); EFE_RL overrides
+EFE_RL = Path(os.environ.get('EFE_RL') or WS / 'efe-rl')
+_ST = re.search(r"^SELFTEST_DIR = '@ports/([^']+)'", (HERE / 'gate.py').read_text(), re.M)
+SELFTEST_FIXTURE = EFE_RL / 'data/ports' / _ST.group(1) if _ST else None
 SIM = 'localhost/efe-rl/mj4-base:0.4'          # an S1 image in gate.IMAGE_SERVICE
 GPU_BLOCK = """    deploy:
       resources:
@@ -36,6 +45,8 @@ def compose(gpu: bool, extra: str = '') -> str:
 
 
 @unittest.skipUnless((CODE / 'efe_rl/trial_digests.py').is_file(), f'no decision-56 helper under {CODE}')
+@unittest.skipUnless(SELFTEST_FIXTURE is not None and SELFTEST_FIXTURE.is_dir(),
+                     f'no gate self-test fixture (gate.SELFTEST_DIR) under {EFE_RL}/data/ports: set EFE_RL')
 class GateDecision56(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(dir=os.environ.get('TMPDIR')))
@@ -53,6 +64,9 @@ class GateDecision56(unittest.TestCase):
         (d / 'task.toml').write_text(f'[task]\nname = "demo/{name}"\n\n[metadata]\nsimulator = "mujoco"\n')
         (d / 'instruction.md').write_text('Do the task.\n')
         (d / 'environment/docker-compose.yaml').write_text(compose_text)
+        # as every efe-rl-data task dir: a DIGEST file (outside the digest); the gate takes a --data dir only when its DIGEST
+        # is the registry digest, else it resolves the registry path (here: nothing), so without it no case reaches a digest rule
+        (d / 'DIGEST').write_text(self.T.digest(d) + '\n')
         return d
 
     def run_gate(self, tasks: dict, rows: list, helper: bool = True) -> dict:
@@ -69,9 +83,12 @@ class GateDecision56(unittest.TestCase):
         (self.tmp / 'efe').mkdir(exist_ok=True)
         cmd = [sys.executable, '-I', str(HERE / 'gate.py'), '--splits', str(sd), '--runs', str(self.tmp / 'runs.json'),
                '--efe', str(self.tmp / 'efe'), '--data', str(self.tmp / 'data'), '--work', str(self.tmp / 'work'),
-               '--out', str(self.tmp / 'gate.json')] + (['--efe-rl-code', str(CODE)] if helper else [])
+               '--out', str(self.tmp / 'gate.json')] + (['--efe-rl-code', str(CODE), '--efe-rl', str(EFE_RL)] if helper else [])
         r = subprocess.run(cmd, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        self.stdout = r.stdout
+        if helper:                                       # the helper really ran (its self-test on the real fixture passed)
+            self.assertIn('decision 56 helper self-test: ok', r.stdout)
         return json.loads((self.tmp / 'gate.json').read_text())['tasks']
 
     @staticmethod
@@ -125,8 +142,11 @@ class GateDecision56(unittest.TestCase):
         name, d = self.gpu_case()
         cand = self.T.candidate_digests(d)              # rewrites of the dir on disk, which is not the registered one
         rows = [self.row(name, 'oracle', cand[3], 1, self.tmp / 'o'), self.row(name, 'nop', cand[5], 0, self.tmp / 'n')]
+        (d / 'DIGEST').write_text('sha256:' + '0' * 64 + '\n')   # the mirror names the registered digest; its bytes drifted
         t = self.run_gate({name: 'sha256:' + '0' * 64}, rows)[name]
         self.assertFalse(t['publish'])
+        self.assertIn('oracle trial', t['reason'])
+        self.assertIn('does not hash to the registry digest', self.stdout)   # refused by the drift guard, not a missing dir
 
     def test_unknown_compose_gpu_format_fails_closed(self):
         name, d = self.gpu_case(extra='  other:\n    image: busybox\n    runtime: nvidia\n')
