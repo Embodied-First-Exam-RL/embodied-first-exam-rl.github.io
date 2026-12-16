@@ -158,6 +158,30 @@ IMAGE_SERVICE = {
     'ghcr.io/mll-lab-nu/efe:robocasa365-0.1.0': (None, 'MuJoCo 3.3.1 (EFE images/robocasa365)'),
     'ghcr.io/mll-lab-nu/efe-private:sirua-molmospaces-trv-0.2.5.1': (None, 'MuJoCo 3.5.0 (EFE images/molmospaces base)'),
 }
+# decision 64d (apt-mirror re-versions, lead 12-16): FROM-swap twins = the predecessor image plus one layer that changes only
+# /etc/apt/sources.list.d/debian.sources (base_proof per form in the registry); same service and engine as the predecessor.
+# A twin listed here that is already in the table, or whose predecessor is not, stops the import (fail closed).
+APT_TWINS = {
+    'localhost/sirua-tb/mujoco4:0.1.1': 'localhost/sirua-tb/mujoco4:0.1.0',
+    'localhost/sirua/robodojo-mj4-train:0.1.1': 'localhost/sirua/robodojo-mj4-train:0.1.0',
+    'localhost/sirua/robodojo-mj4:0.1.5': 'localhost/sirua/robodojo-mj4:0.1.4',
+    'localhost/efe-rl/mj4-ct-private:0.2': 'localhost/efe-rl/mj4-ct-private:0.1',
+    'localhost/efe-rl/mj4-kinder:0.2': 'localhost/efe-rl/mj4-kinder:0.1',
+}
+# local images seen in the registry that are deliberately NOT mapped (= held, as any unknown image): listed so that the
+# registry-image test (scripts/test_gate.py RegistryImages) fails only on a NEW unmapped local tag. Each needs a decision.
+HELD_LOCAL_IMAGES = {
+    'localhost/efe-rl/behavior-newton-sim-base:0.2': 'Newton 1.7, not the adopted S2 Newton 1.9 + MuJoCo-Warp 4.1 (behavior-newton train:a)',
+    'localhost/efe-rl/mj4-esw-train:0.1': 'embodiedswe train lane on mj4-base:0.4 (efe-rl mj4_base_check LANE_BASE); not reviewed for the table yet',
+    'localhost/efe-rl/mj4-ikea:0.1': 'roboarc ikea MuJoCo 4 lane; not reviewed for the table yet',
+    'localhost/efe-rl/mj4-pandadyn:0.5': 'pandadyn MuJoCo 4 lane, superseded by :0.6 in the forms reviewed; not reviewed for the table yet',
+    'localhost/efe-rl/mj4-robotwin:0.7': 'robotwin MuJoCo 4 lane; not reviewed for the table yet',
+    'localhost/efe-rl/mj4-topogym:0.6': 'roboarc topogym MuJoCo 4 lane; not reviewed for the table yet',
+}
+for _twin, _pred in APT_TWINS.items():
+    if _twin in IMAGE_SERVICE or _pred not in IMAGE_SERVICE:
+        raise SystemExit(f'gate: APT_TWINS {_twin} -> {_pred}: twin already mapped or predecessor unknown')
+    IMAGE_SERVICE[_twin] = (IMAGE_SERVICE[_pred][0], f'{IMAGE_SERVICE[_pred][1]}; {_twin} = its apt-sources twin (decision 64d)')
 INFRA_IMAGE = re.compile(r'efe:monitor-|^(docker\.io/)?(library/)?(?:python|debian|ubuntu|alpine)(?:[:@]|$)|efe:[a-z0-9-]*-files-|sirua-tb/client:'
                          r'|^(docker\.io/)?nvidia/cuda:')   # OS / CUDA base layers: no engine (an inlined recipe carries it)
 ENGINE_PIN = re.compile(r'\bisaacsim(?:\[[^\]]*\])?==([0-9][0-9.]*)')   # the engine pin read from an inlined recipe

@@ -180,6 +180,50 @@ class GateDecision56(unittest.TestCase):
         self.assertFalse(t['publish'])
 
 
+# lead 12-16: every image tag the current registry references must be in gate.IMAGE_SERVICE, so a new image tag (e.g. a
+# decision-64d apt twin) can never silently turn ready tasks into "engine unknown". Scope: our own built images
+# (localhost/...): an EFE upstream image that is not in the table is deliberately held (decision 54) and is only listed.
+EFE_RL_DATA = Path(os.environ.get('EFE_RL_DATA') or WS / 'efe-rl-data')
+EFE_CHECKOUT = Path(os.environ.get('EFE') or WS / 'embodied-first-exam')
+REGISTRY_REV = os.environ.get('REGISTRY_REV', 'origin/main')   # the efe-rl-data commit whose splits/registry.json is read
+
+
+@unittest.skipUnless((EFE_RL_DATA / '.git').exists() and EFE_RL.is_dir(), f'no efe-rl-data / efe-rl checkout under {WS}')
+class RegistryImages(unittest.TestCase):
+    def test_every_local_image_tag_is_mapped(self):
+        sys.path.insert(0, str(HERE))
+        import gate
+        raw = subprocess.run(['git', '-C', str(EFE_RL_DATA), 'show', f'{REGISTRY_REV}:splits/registry.json'],
+                             capture_output=True, check=True).stdout
+        reg = json.loads(raw)['tasks']
+        where = {}                                       # tag -> a task that references it
+        local = 0
+        for name, e in sorted(reg.items()):
+            p = e.get('provenance') or {}
+            refs = [p.get('sim_image'), p.get('base_image')] + list(p.get('image_refs') or []) + list(
+                (p.get('images') or {}) if isinstance(p.get('images'), (dict, list)) else [])
+            try:
+                d = gate.resolve_task_path(e['path'], EFE_CHECKOUT, EFE_RL)
+            except SystemExit:
+                d = None
+            if d is not None and (d / 'environment').is_dir():
+                local += 1
+                refs += gate.task_images(d / 'environment')
+            for r in refs:
+                if r and str(r).split():                 # a free-text ref: its first token ('<tag> (note)')
+                    where.setdefault(str(r).split()[0].split('@')[0], name)
+        unknown = {t: n for t, n in sorted(where.items()) if t.startswith('localhost/') and t not in gate.IMAGE_SERVICE
+                   and t not in gate.HELD_LOCAL_IMAGES}
+        upstream = sorted(t for t in where if not t.startswith('localhost/') and t not in gate.IMAGE_SERVICE)
+        print(f'\nregistry {REGISTRY_REV}: {len(reg)} entries, {local} task dirs read, {len(where)} image tags; '
+              f'EFE upstream tags held (not in the table): {len(upstream)}')
+        self.assertGreater(local, len(reg) // 2, 'fewer than half the registered task dirs are on this host')
+        self.maxDiff = None
+        self.assertEqual(unknown, {}, f'{len(unknown)} local image tags in neither gate.IMAGE_SERVICE nor gate.HELD_LOCAL_IMAGES '
+                                      f'(tag -> a task using it): {unknown}')
+        self.assertFalse(set(gate.HELD_LOCAL_IMAGES) & set(gate.IMAGE_SERVICE), 'a tag both mapped and held')
+
+
 class Readiness87b(unittest.TestCase):
     """Decision 87b labels: registry_readiness (numbers.py rules) and gate_readiness (train / dev rows)."""
 
