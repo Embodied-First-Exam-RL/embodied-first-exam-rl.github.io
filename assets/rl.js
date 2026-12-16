@@ -207,14 +207,15 @@ const rdLine = (x) => { const r = x?.readiness; return r && Number.isFinite(r.ta
 const robotsLine = (rs) => (rs.length > 1 ? `${rs[0]} and ${rs.length - 1} more` : rs[0] || '');
 const nameTag = (b, sim) => (b === 'sirua-tb' ? '<span class="name-tag"><i aria-hidden="true">✦</i>task builder</span>' : sim.port ? '<span class="name-tag port"><i aria-hidden="true">✦</i>MuJoCo 4 port</span>' : '');
 
-function suiteCard(site, cov, sp, s) {
+/** A suite card. o (the robo_rsi page): href, tag (the corner tag), meta (the counts line) instead of the split suite's. */
+function suiteCard(site, cov, sp, s, o = {}) {
   const c = coverOf(cov, sp, s.id);
   const sim = simOf(site, s.id, cov.sims?.[sp]?.[s.id] || []);
   const b = bench(site, s.id);
-  return `<a class="suite-card" href="${esc(suiteUrl(sp, s.id))}">
-    <div class="media">${c ? `${img(c.imgUrl, benchCode(site, s.id))}<video muted loop playsinline preload="none" data-src="${esc(c.videoUrl)}" aria-hidden="true"></video>` : placeholder(benchCode(site, s.id))}${splitTag(sp)}</div>
+  return `<a class="suite-card" href="${esc(o.href || suiteUrl(sp, s.id))}">
+    <div class="media">${c ? `${img(c.imgUrl, benchCode(site, s.id))}<video muted loop playsinline preload="none" data-src="${esc(c.videoUrl)}" aria-hidden="true"></video>` : placeholder(benchCode(site, s.id))}${o.tag ?? splitTag(sp)}</div>
     <div class="body"><h4>${esc(benchName(site, s.id))}${nameTag(s.id, sim)}${h100Tag(s.h100)}</h4><p>${esc(b.blurb || s.subsets.join(' · '))}</p>
-      <div class="meta">${plural(s.tasks, 'task')} · ${int(s.with_video)} with video · ${int(s.with_log)} with logs${s.robots.length ? ` · ${esc(robotsLine(s.robots))}` : ''}</div>${rdLine(s) ? `<div class="meta rd-line">${esc(rdLine(s))}</div>` : ''}</div></a>`;
+      <div class="meta">${o.meta ?? `${plural(s.tasks, 'task')} · ${int(s.with_video)} with video · ${int(s.with_log)} with logs${s.robots.length ? ` · ${esc(robotsLine(s.robots))}` : ''}`}</div>${rdLine(s) ? `<div class="meta rd-line">${esc(rdLine(s))}</div>` : ''}</div></a>`;
 }
 const suiteOrder = (site, cov, sp) => (a, b) => (!!cov.covers?.[sp]?.[b.id] - !!cov.covers?.[sp]?.[a.id]) || benchName(site, a.id).localeCompare(benchName(site, b.id));
 
@@ -539,43 +540,85 @@ function runBlock(run) {
 /* --------------------------------------------------------------------------------------------- robo_rsi: a fixed task set */
 
 const ROBO_RSI_TITLE = 'robo_rsi';   // the page's name (nav label, heading, title): rename here
-const RR_SPLITS = [['train', 'train', 'Train'], ['val', 'dev', 'Val']];   // [manifest split, site split id, label]
-RR_SPLITS.push(['test', 'test', 'Test']);
+const RR_SPLITS = [['train', 'train', 'Train'], ['val', 'dev', 'Val'], ['test', 'test', 'Test']];   // [manifest split, site split id, label]
+const rrUrl = (b) => url(`robo_rsi/${b ? `?suite=${encodeURIComponent(b)}` : ''}`);
 /** robo_rsi/manifest.json: a frozen list (task, suite, split, per mode: ready form, digest, engine, site row). Membership
- * comes from the manifest only; cards (video, title, instruction) from the current data/tasks-<split>.json. */
-async function roboRsiPage(site) {
-  const [man, ...rows] = await Promise.all([getJSON('robo_rsi/manifest.json'), ...RR_SPLITS.map(([, s]) => getJSON(`data/tasks-${s}.json`))]);
-  const idx = Object.fromEntries(RR_SPLITS.map(([, s], i) => [s, new Map(rows[i].map((t) => [t.id, t]))]));
-  document.title = `${ROBO_RSI_TITLE} · EFE-RL Splits`;
+ * comes from the manifest only; cards (video, title, instruction) from the current data. Landing: one suite card per suite
+ * (as /suites/); robo_rsi/?suite=<id>: that suite laid out as a suite page, its frozen tasks in Train / Val / Test. */
+async function roboRsiPage(site, cov) {
+  const man = await getJSON('robo_rsi/manifest.json');
   const tasks = Array.isArray(man.tasks) ? man.tasks : [];
+  const suites = (Array.isArray(man.suites) ? man.suites : []).slice().sort((a, b) => benchName(site, a).localeCompare(benchName(site, b)));
   const n = (sp, b) => tasks.filter((r) => r.split === sp && (!b || r.suite === b)).length;
   const tot = (b) => tasks.filter((r) => !b || r.suite === b).length;
   const head = (b) => `${plural(tot(b), 'task')} (${RR_SPLITS.map(([sp, , l]) => `${l.toLowerCase()} ${int(n(sp, b))}`).join(' / ')})`;
+  const rd = (b) => ({ readiness: { tasks: tot(b), labelled: tot(b), task_ready: tot(b), oracle_ready: tot(b) } });   // frozen: all both
+  const coverSplit = (b) => RR_SPLITS.map(([, ssp]) => ssp).find((ssp) => coverOf(cov, ssp, b)) || 'train';
   const day = String(man.frozen_at || '').slice(0, 10);
-  const card = (r, ssp) => {
-    const ms = MODES.filter((m) => r.modes?.[m]);
-    const rd = { task_ready: true, oracle_ready: true, modes: Object.fromEntries(ms.map((m) => [m, { ready: true, oracle: true }])) };
-    const found = ms.map((m) => idx[ssp].get(r.modes[m].site_id)).filter(Boolean).map((x) => Object.assign(Object.create(x), { readiness: rd }));
-    const eng = [...new Set(ms.map((m) => r.modes[m].engine))].join(' · ');
-    if (!found.length) return `<div class="task-card"><div class="media">${placeholder('', 'not listed')}${codeMark(site, r.suite)}</div><div class="body"><h4>${esc(r.task)}</h4><div class="t-pills">${readyPills({ readiness: rd })}<span class="pill">${esc(eng)}</span></div></div></div>`;
-    found.sort((a, b) => (!!mediaOf(ssp, b) - !!mediaOf(ssp, a)) || MODES.indexOf(a.mode) - MODES.indexOf(b.mode));
-    const g = Object.assign(Object.create(found[0]), { rep: found[0], members: found });
-    return taskCard(site, ssp, g, `<span class="pill" title="Simulator of the ready form">${esc(eng)}</span>`);
-  };
-  const suites = (Array.isArray(man.suites) ? man.suites : []).slice().sort((a, b) => benchName(site, a).localeCompare(benchName(site, b)));
-  app().innerHTML = `<header class="page-head"><p class="kicker">EFE-RL · ${esc(ROBO_RSI_TITLE)}</p><h1>${esc(ROBO_RSI_TITLE)}</h1>
-      <p class="lede">${esc(head(''))}: the tasks of ${esc(suites.map((b) => benchName(site, b)).join(', '))} that are both <b>task ready</b> and <b>oracle ready</b>, grouped by their split.</p>
-      <p class="rl-note">Fixed task set (frozen ${esc(day)}, split registry ${esc(String(man.registry_commit || '').slice(0, 10))}). Later releases keep exactly this set; only the cards' videos and details refresh.
-        Download: <a class="link" href="${esc(url('robo_rsi/manifest.json'))}">manifest.json</a> · <a class="link" href="${esc(url('robo_rsi/tasks.csv'))}">tasks.csv</a></p>
-      <div class="filters chips">${suites.map((b) => `<a class="chip" href="#${esc(b)}">${esc(benchName(site, b))} · ${int(tot(b))}</a>`).join('')}<a class="chip" href="#rr-about">Definition</a></div></header>
-    <section class="section tight">${suites.map((b) => `<div class="suite-group" id="${esc(b)}"><h3 class="sg-head">${codeMark(site, b)} ${esc(benchName(site, b))}<small>${esc(head(b))}</small></h3>
-      ${RR_SPLITS.map(([sp, ssp, l]) => { const rs = tasks.filter((r) => r.suite === b && r.split === sp);
-        return `<h4 class="rr-split"><span class="rel-tag split-tag sp-${esc(ssp)}">${esc(l)}</span> ${plural(rs.length, 'task')}</h4>${rs.length ? `<div class="task-grid">${rs.map((r) => card(r, ssp)).join('')}</div>` : '<p class="dim">No task of this suite in this split is both task ready and oracle ready.</p>'}`; }).join('')}</div>`).join('')}</section>
-    <section class="section band" id="rr-about"><div class="sec-head"><div class="sec-title"><h2>Definition</h2></div></div><div class="rl-prose">
+  const note = `<p class="rl-note">Fixed task set (frozen ${esc(day)}, split registry ${esc(String(man.registry_commit || '').slice(0, 10))}). Later releases keep exactly this set; only the cards' videos and details refresh.
+    Download: <a class="link" href="${esc(url('robo_rsi/manifest.json'))}">manifest.json</a> · <a class="link" href="${esc(url('robo_rsi/tasks.csv'))}">tasks.csv</a></p>`;
+  const about = `<section class="section band" id="about"><div class="sec-head"><div class="sec-title"><h2>About this set</h2></div></div><div class="rl-prose">
       <p><b>Task ready</b>: every mode of the task (standard and privileged, and realtime where it has one) has a live form, not stale and not on hold, on MuJoCo 4.0.1 or Newton.</p>
       <p><b>Oracle ready</b>: every mode's ready form has its own oracle, a scripted solution that gets reward 1 on that form.</p>
-      <p>The split of each task is its existing registry split (Val is the registry's <code>val</code>, shown as Dev elsewhere on this site). Each card opens the task's page; its simulator pill names the engine of the ready form.</p>
-      <p>Basis: test ${esc(man.basis?.test || '')}; train and val ${esc(man.basis?.train || '')}.</p></div></section>`;
+      <p>${esc(man.verified || '')}</p>
+      <p>The split of each task is its existing registry split (Val is the registry's <code>val</code>, shown as Dev elsewhere on this site). Each task card opens the task's page; its simulator pill names the engine of the ready form.</p></div></section>`;
+  const id = Q.get('suite') || '';
+  if (!id) {
+    document.title = `${ROBO_RSI_TITLE} · EFE-RL Splits`;
+    app().innerHTML = `<header class="page-head"><p class="kicker">EFE-RL · ${esc(ROBO_RSI_TITLE)}</p><h1>${esc(ROBO_RSI_TITLE)}</h1>
+      <p class="lede">${esc(head(''))}: the tasks of ${esc(suites.map((b) => benchName(site, b)).join(', '))} that are both task ready and oracle ready, grouped by their split.</p>${note}</header>
+      <section class="section tight"><div class="filters chips">${suites.map((b) => `<a class="chip" href="${esc(rrUrl(b))}">${esc(benchName(site, b))} · ${int(tot(b))}</a>`).join('')}<a class="chip" href="#about">About</a></div>
+      <div class="suite-group"><h3 class="sg-head">${esc(ROBO_RSI_TITLE)} suites<small>${plural(suites.length, 'suite')} · ${esc(head(''))} · ${esc(rdLine(rd('')))}</small></h3>
+      <div class="suite-grid">${suites.map((b) => suiteCard(site, cov, coverSplit(b), { id: b, tasks: tot(b), subsets: [], robots: [], ...rd(b) },
+        { href: rrUrl(b), tag: '', meta: esc(head(b)) })).join('')}</div></div></section>${about}`;
+    headWall(site, cov);
+    hoverPlay($$('.suite-card'));
+    if (location.hash) document.getElementById(dec(location.hash.slice(1)))?.scrollIntoView();
+    return;
+  }
+  if (!suites.includes(id)) return notFound(`There is no suite <code>${esc(id)}</code> in ${esc(ROBO_RSI_TITLE)}.`, rrUrl(''));
+  const rows = await Promise.all(RR_SPLITS.map(([, ssp]) => getJSON(`data/tasks-${ssp}.json`)));
+  const idx = Object.fromEntries(RR_SPLITS.map(([, ssp], i) => [ssp, new Map(rows[i].map((t) => [t.id, t]))]));
+  const mine = tasks.filter((r) => r.suite === id);
+  const ms = (r) => MODES.filter((m) => r.modes?.[m]);
+  const rows_ = (r, ssp) => ms(r).map((m) => idx[ssp].get(r.modes[m].site_id)).filter(Boolean);
+  const card = (r, ssp) => {
+    const rdy = { task_ready: true, oracle_ready: true, modes: Object.fromEntries(ms(r).map((m) => [m, { ready: true, oracle: true }])) };
+    const found = rows_(r, ssp).map((x) => Object.assign(Object.create(x), { readiness: rdy }));
+    const eng = [...new Set(ms(r).map((m) => r.modes[m].engine))].join(' · ');
+    if (!found.length) return `<div class="task-card"><div class="media">${placeholder('', 'not listed')}${codeMark(site, r.suite)}</div><div class="body"><h4>${esc(r.task)}</h4><div class="t-pills">${readyPills({ readiness: rdy })}<span class="pill">${esc(eng)}</span></div></div></div>`;
+    found.sort((a, b) => (!!mediaOf(ssp, b) - !!mediaOf(ssp, a)) || MODES.indexOf(a.mode) - MODES.indexOf(b.mode));
+    return taskCard(site, ssp, Object.assign(Object.create(found[0]), { rep: found[0], members: found }), `<span class="pill" title="Simulator of the ready form">${esc(eng)}</span>`);
+  };
+  const b = bench(site, id), csp = coverSplit(id), c = coverOf(cov, csp, id);
+  const engines = [...new Set(mine.flatMap((r) => ms(r).map((m) => r.modes[m].engine)))];
+  const robots = [...new Set(mine.flatMap((r) => rows_(r, { train: 'train', val: 'dev', test: 'test' }[r.split]).map((x) => x.robot)).filter(Boolean))];
+  const modeCount = MODES.map((m) => [m, mine.filter((r) => r.modes?.[m]).length]).filter(([, k]) => k);
+  const facts = [
+    ['Set', `<a class="link" href="${esc(rrUrl(''))}">${esc(ROBO_RSI_TITLE)}</a> <span class="dim">(fixed, frozen ${esc(day)})</span>`],
+    ['Simulator', esc(engines.join(' · '))],
+    ['Robot', esc(robots.join(', '))],
+    ['Modes', modeCount.map(([m, k]) => `${modePill(m)} <span class="dim">${k}</span>`).join(' ')],
+    ['Tasks', esc(head(id))],
+    ['Readiness', `<b>${esc(rdLine(rd(id)))}</b>`],
+  ];
+  const links = RR_SPLITS.filter(([, ssp]) => site.splits.find((x) => x.id === ssp)?.suites.some((y) => y.id === id))
+    .map(([, ssp]) => `<a class="btn small lk" href="${esc(suiteUrl(ssp, id))}">Full ${esc(splitLabel(ssp))} suite <span class="arr">→</span></a>`).join('');
+  document.title = `${benchName(site, id)} · ${ROBO_RSI_TITLE} · EFE-RL Splits`;
+  app().innerHTML = `<header class="page-head" id="suite-head"><div class="suite-hero"><div>
+      ${crumbs([[ROBO_RSI_TITLE, rrUrl('')], [benchName(site, id)]])}
+      <p class="kicker">${codeMark(site, id)} &nbsp;a suite of the ${esc(ROBO_RSI_TITLE)} set</p>
+      <h1 style="margin:10px 0 0;font:800 clamp(40px,5.6vw,76px)/.95 var(--display);letter-spacing:-.035em">${esc(benchName(site, id))}</h1>
+      <p class="lead" style="margin:16px 0 0;font-size:18px;color:var(--ink-2)">${esc(b.blurb || '')}</p>
+      <p class="desc">${esc(head(id))} of ${esc(benchName(site, id))}, each both task ready and oracle ready. Open a task for its video, instruction, facts and run logs.</p>
+      ${links ? `<div class="link-list">${links}</div>` : ''}
+    </div><div>
+      <div class="cover frame">${c ? `<video src="${esc(c.videoUrl)}" poster="${esc(c.imgUrl)}" muted loop${STILL ? ' controls' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, id))}"></video>` : placeholder(benchCode(site, id))}</div>
+      <table class="facts-table"><tbody>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>
+    </div></div></header>
+    ${RR_SPLITS.map(([sp, ssp, l]) => { const rs = mine.filter((r) => r.split === sp);
+      return `<section class="section band" id="${esc(sp)}"><div class="sec-head"><div class="sec-title"><h2>${esc(l)}</h2><p>${plural(rs.length, 'task')}${sp === 'val' ? ' · the registry’s <code>val</code> (Dev elsewhere on this site)' : ''}</p></div></div>
+        ${rs.length ? `<div class="task-grid">${rs.map((r) => card(r, ssp)).join('')}</div>` : '<div class="empty-state">No task of this suite in this split is both task ready and oracle ready.</div>'}</section>`; }).join('')}`;
   hoverPlay($$('.task-card'));
   if (location.hash) document.getElementById(dec(location.hash.slice(1)))?.scrollIntoView();
 }
@@ -600,7 +643,7 @@ async function missingPage(site) {
     if (PAGE === 'home' || PAGE === 'suites') suitesPage(site, cov);
     if (PAGE === 'suite') await suitePage(site, cov);
     if (PAGE === 'tasks') await taskPage(site);
-    if (PAGE === 'robo_rsi') await roboRsiPage(site);
+    if (PAGE === 'robo_rsi') await roboRsiPage(site, cov);
     if (PAGE === 'legacy') await legacyRedirect(site);
     if (PAGE === 'missing') await missingPage(site);
   } catch (e) {

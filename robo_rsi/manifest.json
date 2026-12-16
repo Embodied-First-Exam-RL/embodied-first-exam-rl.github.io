@@ -9,8 +9,8 @@
  },
  "basis": {
   "test": "registry rules (decision 87b): own oracle with reward 1 on the ready form",
-  "train": "provisional: registry rules (form live on MuJoCo 4.0.1 / Newton, no qa_hold; registry oracle evidence on the form or its parent), pending the verified train / val source",
-  "val": "provisional: registry rules (form live on MuJoCo 4.0.1 / Newton, no qa_hold; registry oracle evidence on the form or its parent), pending the verified train / val source"
+  "train": "registry rules at freeze (form live on MuJoCo 4.0.1 / Newton, no qa_hold; oracle evidence), then verified by the all-splits check (see verified)",
+  "val": "registry rules at freeze (form live on MuJoCo 4.0.1 / Newton, no qa_hold; oracle evidence), then verified by the all-splits check (see verified)"
  },
  "suites": [
   "abc-sim",
@@ -5898,5 +5898,6 @@
     }
    }
   }
- ]
+ ],
+ "verified": "All 332 tasks also pass the stricter check over all splits: every mode task ready and oracle ready; 225 with an oracle on the exact bytes of the ready form, 107 carried over from the previous version under decision 64."
 }

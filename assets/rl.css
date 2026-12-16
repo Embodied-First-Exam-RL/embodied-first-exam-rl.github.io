@@ -110,5 +110,3 @@
 .pill.base { border-color: color-mix(in srgb, var(--priv) 55%, transparent); color: #8a3a12; }
 .pill.ok { border-color: color-mix(in srgb, #2f9e5a 50%, transparent); color: #2f7d4a; }
 .pill.fail { border-color: color-mix(in srgb, #b42318 50%, transparent); color: #b42318; }
-.rr-split { margin: 22px 0 10px; display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.rr-split .split-tag { position: static; }
