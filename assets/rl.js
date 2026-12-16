@@ -541,7 +541,7 @@ function runBlock(run) {
 
 const ROBO_RSI_TITLE = 'robo_rsi';   // the page's name (nav label, heading, title): rename here
 const RR_SPLITS = [['train', 'train', 'Train'], ['val', 'dev', 'Val'], ['test', 'test', 'Test']];   // [manifest split, site split id, label]
-const rrUrl = (b) => url(`robo_rsi/${b ? `?suite=${encodeURIComponent(b)}` : ''}`);
+const rrUrl = (b, sp) => url(`robo_rsi/${b ? `?${sp ? `split=${encodeURIComponent(sp)}&` : ''}suite=${encodeURIComponent(b)}` : ''}`);
 /** robo_rsi/manifest.json: a frozen list (task, suite, split, per mode: ready form, digest, engine, site row). Membership
  * comes from the manifest only; cards (video, title, instruction) from the current data. Landing: one suite card per suite
  * (as /suites/); robo_rsi/?suite=<id>: that suite laid out as a suite page, its frozen tasks in Train / Val / Test. */
@@ -552,7 +552,8 @@ async function roboRsiPage(site, cov) {
   const n = (sp, b) => tasks.filter((r) => r.split === sp && (!b || r.suite === b)).length;
   const tot = (b) => tasks.filter((r) => !b || r.suite === b).length;
   const head = (b) => `${plural(tot(b), 'task')} (${RR_SPLITS.map(([sp, , l]) => `${l.toLowerCase()} ${int(n(sp, b))}`).join(' / ')})`;
-  const rd = (b) => ({ readiness: { tasks: tot(b), labelled: tot(b), task_ready: tot(b), oracle_ready: tot(b) } });   // frozen: all both
+  const rd = (b, sp) => { const k = sp ? n(sp, b) : tot(b); return { readiness: { tasks: k, labelled: k, task_ready: k, oracle_ready: k } }; };   // frozen: all both
+  const spTag = (ssp, l) => `<span class="rel-tag split-tag sp-${esc(ssp)}">${esc(l)}</span>`;
   const coverSplit = (b) => RR_SPLITS.map(([, ssp]) => ssp).find((ssp) => coverOf(cov, ssp, b)) || 'train';
   const day = String(man.frozen_at || '').slice(0, 10);
   const note = `<p class="rl-note">Fixed task set (frozen ${esc(day)}, split registry ${esc(String(man.registry_commit || '').slice(0, 10))}). Later releases keep exactly this set; only the cards' videos and details refresh.
@@ -567,19 +568,22 @@ async function roboRsiPage(site, cov) {
     document.title = `${ROBO_RSI_TITLE} · EFE-RL Splits`;
     app().innerHTML = `<header class="page-head"><p class="kicker">EFE-RL · ${esc(ROBO_RSI_TITLE)}</p><h1>${esc(ROBO_RSI_TITLE)}</h1>
       <p class="lede">${esc(head(''))}: the tasks of ${esc(suites.map((b) => benchName(site, b)).join(', '))} that are both task ready and oracle ready, grouped by their split.</p>${note}</header>
-      <section class="section tight"><div class="filters chips">${suites.map((b) => `<a class="chip" href="${esc(rrUrl(b))}">${esc(benchName(site, b))} · ${int(tot(b))}</a>`).join('')}<a class="chip" href="#about">About</a></div>
-      <div class="suite-group"><h3 class="sg-head">${esc(ROBO_RSI_TITLE)} suites<small>${plural(suites.length, 'suite')} · ${esc(head(''))} · ${esc(rdLine(rd('')))}</small></h3>
-      <div class="suite-grid">${suites.map((b) => suiteCard(site, cov, coverSplit(b), { id: b, tasks: tot(b), subsets: [], robots: [], ...rd(b) },
-        { href: rrUrl(b), tag: '', meta: esc(head(b)) })).join('')}</div></div></section>${about}`;
+      <section class="section tight"><div class="filters chips">${RR_SPLITS.map(([sp, , l]) => `<a class="chip" href="#${esc(sp)}">${esc(l)} · ${int(n(sp))}</a>`).join('')}<a class="chip" href="#about">About</a></div>
+      ${RR_SPLITS.map(([sp, ssp, l]) => { const ss = suites.filter((b) => n(sp, b));
+        return `<div class="suite-group" id="${esc(sp)}"><h3 class="sg-head">${esc(l)} set<small>${plural(n(sp), 'task')} · ${plural(ss.length, 'suite')}</small></h3>
+        <div class="suite-grid">${ss.map((b) => suiteCard(site, cov, coverOf(cov, ssp, b) ? ssp : coverSplit(b), { id: b, tasks: n(sp, b), subsets: [], robots: [] },
+          { href: rrUrl(b, sp), tag: spTag(ssp, l), meta: esc(`${plural(n(sp, b), 'task')} · ${int(n(sp, b))}/${int(n(sp, b))} ready, ${int(n(sp, b))}/${int(n(sp, b))} oracle ready`) })).join('')}</div></div>`; }).join('')}</section>${about}`;
     headWall(site, cov);
     hoverPlay($$('.suite-card'));
     if (location.hash) document.getElementById(dec(location.hash.slice(1)))?.scrollIntoView();
     return;
   }
+  const only = RR_SPLITS.find(([sp]) => sp === Q.get('split'));
+  const shown = only ? [only] : RR_SPLITS;
   if (!suites.includes(id)) return notFound(`There is no suite <code>${esc(id)}</code> in ${esc(ROBO_RSI_TITLE)}.`, rrUrl(''));
   const rows = await Promise.all(RR_SPLITS.map(([, ssp]) => getJSON(`data/tasks-${ssp}.json`)));
   const idx = Object.fromEntries(RR_SPLITS.map(([, ssp], i) => [ssp, new Map(rows[i].map((t) => [t.id, t]))]));
-  const mine = tasks.filter((r) => r.suite === id);
+  const mine = tasks.filter((r) => r.suite === id && (!only || r.split === only[0]));
   const ms = (r) => MODES.filter((m) => r.modes?.[m]);
   const rows_ = (r, ssp) => ms(r).map((m) => idx[ssp].get(r.modes[m].site_id)).filter(Boolean);
   const card = (r, ssp) => {
@@ -590,7 +594,7 @@ async function roboRsiPage(site, cov) {
     found.sort((a, b) => (!!mediaOf(ssp, b) - !!mediaOf(ssp, a)) || MODES.indexOf(a.mode) - MODES.indexOf(b.mode));
     return taskCard(site, ssp, Object.assign(Object.create(found[0]), { rep: found[0], members: found }), `<span class="pill" title="Simulator of the ready form">${esc(eng)}</span>`);
   };
-  const b = bench(site, id), csp = coverSplit(id), c = coverOf(cov, csp, id);
+  const b = bench(site, id), csp = only && coverOf(cov, only[1], id) ? only[1] : coverSplit(id), c = coverOf(cov, csp, id);
   const engines = [...new Set(mine.flatMap((r) => ms(r).map((m) => r.modes[m].engine)))];
   const robots = [...new Set(mine.flatMap((r) => rows_(r, { train: 'train', val: 'dev', test: 'test' }[r.split]).map((x) => x.robot)).filter(Boolean))];
   const modeCount = MODES.map((m) => [m, mine.filter((r) => r.modes?.[m]).length]).filter(([, k]) => k);
@@ -599,24 +603,25 @@ async function roboRsiPage(site, cov) {
     ['Simulator', esc(engines.join(' · '))],
     ['Robot', esc(robots.join(', '))],
     ['Modes', modeCount.map(([m, k]) => `${modePill(m)} <span class="dim">${k}</span>`).join(' ')],
-    ['Tasks', esc(head(id))],
-    ['Readiness', `<b>${esc(rdLine(rd(id)))}</b>`],
+    ['Split', only ? spTag(only[1], only[2]) + (only[0] === 'val' ? ' <span class="dim">(registry: val; Dev elsewhere on this site)</span>' : '') : 'Train, Val, Test'],
+    ['Tasks', only ? esc(plural(mine.length, 'task')) + ` <span class="dim">of ${esc(head(id))}</span>` : esc(head(id))],
+    ['Readiness', `<b>${esc(rdLine(rd(id, only?.[0])))}</b>`],
   ];
-  const links = RR_SPLITS.filter(([, ssp]) => site.splits.find((x) => x.id === ssp)?.suites.some((y) => y.id === id))
+  const links = (only ? [only] : RR_SPLITS).filter(([, ssp]) => site.splits.find((x) => x.id === ssp)?.suites.some((y) => y.id === id))
     .map(([, ssp]) => `<a class="btn small lk" href="${esc(suiteUrl(ssp, id))}">Full ${esc(splitLabel(ssp))} suite <span class="arr">→</span></a>`).join('');
   document.title = `${benchName(site, id)} · ${ROBO_RSI_TITLE} · EFE-RL Splits`;
   app().innerHTML = `<header class="page-head" id="suite-head"><div class="suite-hero"><div>
-      ${crumbs([[ROBO_RSI_TITLE, rrUrl('')], [benchName(site, id)]])}
-      <p class="kicker">${codeMark(site, id)} &nbsp;a suite of the ${esc(ROBO_RSI_TITLE)} set</p>
+      ${crumbs([[ROBO_RSI_TITLE, rrUrl('')], ...(only ? [[`${only[2]} set`, `${rrUrl('')}#${only[0]}`]] : []), [benchName(site, id)]])}
+      <p class="kicker">${codeMark(site, id)} ${only ? `<span class="split-badge sp-${esc(only[1])}">${esc(only[2])}</span> ` : ''}&nbsp;a suite of the ${esc(ROBO_RSI_TITLE)} ${only ? `${esc(only[2].toLowerCase())} ` : ''}set</p>
       <h1 style="margin:10px 0 0;font:800 clamp(40px,5.6vw,76px)/.95 var(--display);letter-spacing:-.035em">${esc(benchName(site, id))}</h1>
       <p class="lead" style="margin:16px 0 0;font-size:18px;color:var(--ink-2)">${esc(b.blurb || '')}</p>
-      <p class="desc">${esc(head(id))} of ${esc(benchName(site, id))}, each both task ready and oracle ready. Open a task for its video, instruction, facts and run logs.</p>
+      <p class="desc">${only ? esc(`${plural(mine.length, 'task')} of ${benchName(site, id)} in the ${only[2].toLowerCase()} split`) : `${esc(head(id))} of ${esc(benchName(site, id))}`}, each both task ready and oracle ready. Open a task for its video, instruction, facts and run logs.</p>
       ${links ? `<div class="link-list">${links}</div>` : ''}
     </div><div>
       <div class="cover frame">${c ? `<video src="${esc(c.videoUrl)}" poster="${esc(c.imgUrl)}" muted loop${STILL ? ' controls' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, id))}"></video>` : placeholder(benchCode(site, id))}</div>
       <table class="facts-table"><tbody>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</tbody></table>
     </div></div></header>
-    ${RR_SPLITS.map(([sp, ssp, l]) => { const rs = mine.filter((r) => r.split === sp);
+    ${shown.map(([sp, ssp, l]) => { const rs = mine.filter((r) => r.split === sp);
       return `<section class="section band" id="${esc(sp)}"><div class="sec-head"><div class="sec-title"><h2>${esc(l)}</h2><p>${plural(rs.length, 'task')}${sp === 'val' ? ' · the registry’s <code>val</code> (Dev elsewhere on this site)' : ''}</p></div></div>
         ${rs.length ? `<div class="task-grid">${rs.map((r) => card(r, ssp)).join('')}</div>` : '<div class="empty-state">No task of this suite in this split is both task ready and oracle ready.</div>'}</section>`; }).join('')}`;
   hoverPlay($$('.task-card'));
