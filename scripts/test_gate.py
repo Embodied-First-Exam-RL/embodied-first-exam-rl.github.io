@@ -69,13 +69,14 @@ class GateDecision56(unittest.TestCase):
         (d / 'DIGEST').write_text(self.T.digest(d) + '\n')
         return d
 
-    def run_gate(self, tasks: dict, rows: list, helper: bool = True) -> dict:
-        """tasks: name -> registry digest; rows: run-index rows. Returns gate.json's tasks."""
+    def run_gate(self, tasks: dict, rows: list, helper: bool = True, prov: dict | None = None, extra: list | None = None) -> dict:
+        """tasks: name -> registry digest; rows: run-index rows; prov: name -> extra provenance; extra: more gate flags.
+        Returns gate.json's tasks."""
         sd = self.tmp / 'splits'
         (sd / 'pools').mkdir(parents=True, exist_ok=True)
         reg = {'content_sha256': 'test-registry', 'tasks': {
             n: {'split': 'train', 'subset': 'train:a', 'benchmark': 'demo', 'path': f'tasks/demo/{n}', 'digest': dg,
-                'provenance': {'source': 'a', 'validation': 'synthetic'}} for n, dg in tasks.items()}}
+                'provenance': {'source': 'a', 'validation': 'synthetic', **((prov or {}).get(n) or {})}} for n, dg in tasks.items()}}
         (sd / 'registry.json').write_text(json.dumps(reg))
         (sd / 'pools/train.json').write_text(json.dumps({'registry_sha256': 'test-registry', 'tasks': dict(tasks)}))
         (sd / 'pools/val.json').write_text(json.dumps({'registry_sha256': 'test-registry', 'tasks': {}}))
@@ -83,7 +84,7 @@ class GateDecision56(unittest.TestCase):
         (self.tmp / 'efe').mkdir(exist_ok=True)
         cmd = [sys.executable, '-I', str(HERE / 'gate.py'), '--splits', str(sd), '--runs', str(self.tmp / 'runs.json'),
                '--efe', str(self.tmp / 'efe'), '--data', str(self.tmp / 'data'), '--work', str(self.tmp / 'work'),
-               '--out', str(self.tmp / 'gate.json')] + (['--efe-rl-code', str(CODE), '--efe-rl', str(EFE_RL)] if helper else [])
+               '--out', str(self.tmp / 'gate.json')] + (['--efe-rl-code', str(CODE), '--efe-rl', str(EFE_RL)] if helper else []) + list(extra or [])
         r = subprocess.run(cmd, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
         self.stdout = r.stdout
@@ -170,6 +171,69 @@ class GateDecision56(unittest.TestCase):
         rows = [dict(self.row(name, 'oracle', 'sha256:' + '4' * 64, 1, self.tmp / 'o'), pinned_digest=reg_digest),
                 dict(self.row(name, 'nop', 'sha256:' + '5' * 64, 0, self.tmp / 'n'), pinned_digest=reg_digest)]
         t = self.run_gate({name: reg_digest}, rows)[name]
+        self.assertFalse(t['publish'])
+
+    # decision 64d applied to videos (lead 12-16): an apt-twin re-version carries its old trials over
+    def apt_case(self, old_extra='', old_missing=False):
+        """A CPU task whose sim Dockerfile moved to the apt twin of its base; its oracle ran on the old bytes. Returns
+        (name, new dir, old digest, provenance). old_extra: a line only the old Dockerfile had (not a tag swap)."""
+        name = 'demo-apt-i00-standard'
+        twin, pred = 'localhost/sirua-tb/mujoco4:0.1.1', 'localhost/sirua-tb/mujoco4:0.1.0'
+        d = self.task(name, compose(False))
+        (d / 'environment/Dockerfile').write_text(f'FROM {twin}\nRUN true\n')
+        (d / 'DIGEST').write_text(self.T.digest(d) + '\n')
+        old = self.tmp / 'old' / name
+        shutil.copytree(d, old)
+        (old / 'environment/Dockerfile').write_text(f'FROM {pred}\nRUN true\n{old_extra}')
+        old_digest = self.T.digest(old)
+        (old / 'DIGEST').write_text(old_digest + '\n')
+        if old_missing:
+            shutil.rmtree(old)
+        prov = {'reversioned': {'kind': 'd79_apt_public', 'old': {'path': str(old), 'digest': old_digest}},
+                'carry_over': {'validated_digest': old_digest, 'proof': f'whitelist ok; base_proof: {pred} -> {twin}',
+                               'base_proof_ref': 'rows.jsonl'}}
+        return name, d, old_digest, prov
+
+    def apt_gate(self, name, d, old_digest, prov):
+        (self.tmp / 'efe').mkdir(exist_ok=True)             # --carry-over needs an EFE git checkout (unused by apt hops)
+        subprocess.run(['git', 'init', '-q', str(self.tmp / 'efe')], check=True)
+        # the carry-over check reads the registered dir (registry path tasks/demo/<name> under --efe), as the gate does
+        shutil.copytree(d, self.tmp / 'efe/tasks/demo' / name)
+        rows = [self.row(name, 'oracle', old_digest, 1, self.tmp / 'o'), self.row(name, 'nop', self.T.digest(d), 0, self.tmp / 'n')]
+        return self.run_gate({name: self.T.digest(d)}, rows, prov={name: prov},
+                             extra=['--carry-over', '--efe-old-repo', str(self.tmp / 'efe')])[name]
+
+    def test_apt_twin_carries_the_old_oracle_video(self):
+        name, d, od, prov = self.apt_case()
+        t = self.apt_gate(name, d, od, prov)
+        self.assertTrue(t['publish'], t['reason'])
+        self.assertEqual(t['digest_rule']['oracle']['rule'], 'carry-over (decision 64d, apt twin)')
+        self.assertEqual(t['digest_rule']['oracle']['from_digest'], od)
+
+    def test_apt_twin_with_an_extra_diff_line_is_refused(self):
+        name, d, od, prov = self.apt_case(old_extra='RUN echo not-a-tag-swap\n')
+        t = self.apt_gate(name, d, od, prov)
+        self.assertFalse(t['publish'])
+        self.assertIn('oracle trial', t['reason'])
+        self.assertIn('lines added or deleted', self.stdout)
+
+    def test_apt_twin_missing_old_dir_is_refused(self):
+        # the old dir is gone and reversing the tag swap cannot give the old bytes (they had one more line)
+        name, d, od, prov = self.apt_case(old_extra='RUN echo gone\n', old_missing=True)
+        t = self.apt_gate(name, d, od, prov)
+        self.assertFalse(t['publish'])
+        self.assertIn('reversing the apt-twin tags does not give the old digest', self.stdout)
+
+    def test_apt_twin_missing_old_dir_rebuilt_by_reversing_the_swap(self):
+        name, d, od, prov = self.apt_case(old_missing=True)
+        t = self.apt_gate(name, d, od, prov)
+        self.assertTrue(t['publish'], t['reason'])
+        self.assertIn('apt-twin tags reversed', t['digest_rule']['oracle']['source'])
+
+    def test_apt_twin_without_base_proof_is_not_a_carry_over(self):
+        name, d, od, prov = self.apt_case()
+        prov['carry_over'].pop('base_proof_ref')
+        t = self.apt_gate(name, d, od, prov)
         self.assertFalse(t['publish'])
 
     def test_unrelated_digest_is_rejected(self):

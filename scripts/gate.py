@@ -491,6 +491,80 @@ def records(v) -> list[tuple[str, str]]:
     return out
 
 
+def apt_hop(prov: dict) -> str | None:
+    """Decision 64d (lead 12-16): the old digest (bare hex) of an apt-twin re-version the registry records with its proof:
+    provenance.reversioned.kind d79*, a carry_over record whose validated_digest is reversioned.old.digest and whose proof
+    names a base_proof (+ base_proof_ref). None otherwise."""
+    rv, co = prov.get('reversioned'), prov.get('carry_over')
+    if not (isinstance(rv, dict) and isinstance(co, dict) and str(rv.get('kind') or '').startswith('d79')):
+        return None
+    hx = lambda d: str(d or '').replace('sha256:', '')
+    old = hx(co.get('validated_digest'))
+    if not (re.fullmatch(r'[0-9a-f]{64}', old) and hx((rv.get('old') or {}).get('digest')) == old
+            and 'base_proof:' in str(co.get('proof') or '') and co.get('base_proof_ref')):
+        return None
+    return old
+
+
+def _twin_line(old: str, new: str) -> bool:
+    """`new` is `old` with exactly one predecessor -> apt-twin image tag swapped (APT_TWINS), nothing else."""
+    return any(tw in new and new.replace(tw, pr, 1) == old for tw, pr in APT_TWINS.items())
+
+
+def apt_twin_diff(old: Path, new: Path) -> list:
+    """Decision 64d whitelist (lead 12-16): files may differ only in the top-level DIGEST, or line by line where the new
+    line is the old one with an APT_TWINS predecessor tag swapped for its twin (FROM lines, task.toml / README image tag
+    lines). Same files, modes and line counts; a symlink, an added / deleted line or any other change raises."""
+    import os
+    import stat
+    files = {str(f.relative_to(old)) for f in old.rglob('*') if f.is_symlink() or f.is_file()} | \
+            {str(f.relative_to(new)) for f in new.rglob('*') if f.is_symlink() or f.is_file()}
+    changed = []
+    for rel in sorted(files):
+        a_, b_ = old / rel, new / rel
+        if a_.is_symlink() or b_.is_symlink():
+            if not (a_.is_symlink() and b_.is_symlink() and os.readlink(a_) == os.readlink(b_)):
+                raise RuntimeError(f'{rel}: a symlink differs')
+            continue
+        if not (a_.is_file() and b_.is_file()):
+            raise RuntimeError(f'{rel}: only in one of the two dirs')
+        if a_.read_bytes() == b_.read_bytes() and stat.S_IMODE(a_.stat().st_mode) == stat.S_IMODE(b_.stat().st_mode):
+            continue
+        changed.append(rel)
+        if rel == 'DIGEST':
+            continue
+        if stat.S_IMODE(a_.stat().st_mode) != stat.S_IMODE(b_.stat().st_mode):
+            raise RuntimeError(f'{rel}: file mode differs')
+        la, lb = a_.read_text().split('\n'), b_.read_text().split('\n')
+        if len(la) != len(lb):
+            raise RuntimeError(f'{rel}: lines added or deleted')
+        for x, y in zip(la, lb):
+            if x != y and not _twin_line(x, y):
+                raise RuntimeError(f'{rel}: a changed line is not an apt-twin tag swap: {y[:120]!r}')
+    if not any(c != 'DIGEST' for c in changed):
+        raise RuntimeError('no apt-twin tag swap between the two dirs')
+    return changed
+
+
+def untwin(new: Path, out: Path) -> Path:
+    """The registered dir with every APT_TWINS twin tag reversed to its predecessor (the caller checks the old digest)."""
+    import shutil
+    shutil.copytree(new, out, symlinks=True)
+    for f in out.rglob('*'):
+        if f.is_symlink() or not f.is_file() or f.name == 'DIGEST':
+            continue
+        try:
+            t = f.read_text()
+        except UnicodeDecodeError:
+            continue
+        u = t
+        for tw, pr in APT_TWINS.items():
+            u = u.replace(tw, pr)
+        if u != t:
+            f.write_text(u)
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument('--splits', required=True, help='eval/efe/splits of efe-rl main (registry.json, pools/, h100_verified.txt)')
@@ -852,6 +926,8 @@ def main() -> None:
             old, kind = es['supersedes']['digest'], 'core'
         elif cs and f'sha256:{cs.group(4)}' == e['digest']:   # lead 12-16: the string form (numbers_all.py reads it too)
             old, kind = f'sha256:{cs.group(2)}', 'mj4'
+        elif apt_hop(prov):                              # decision 64d applied to videos (lead 12-16): an apt-twin re-version
+            old, kind = 'sha256:' + apt_hop(prov), 'apt'
         if not old:
             return carried[name]
         import subprocess, tempfile
@@ -880,6 +956,18 @@ def main() -> None:
                     else:
                         raise RuntimeError(f'efe_rebase.py check failed: {(r.stdout or r.stderr)[-200:]}')
                     proof, src = f"efe_rebase.py check {'(kind b)' if extra else '(kind a)'} ok", src_note or str(od)
+                elif kind == 'apt':
+                    rv = prov['reversioned']
+                    try:
+                        od = resolve_task_path(str((rv.get('old') or {}).get('path') or ''), Path(a.efe), Path(a.efe_rl) if a.efe_rl else None)
+                    except SystemExit:
+                        od = None
+                    src = str(od)
+                    if od is None or not od.is_dir() or td_helper.digest(od) != old:
+                        od, src = untwin(new_dir, Path(tmp) / 'untwinned' / name), 'rebuilt from the registered dir (apt-twin tags reversed)'
+                        if td_helper.digest(od) != old:
+                            raise RuntimeError('the old dir is missing (or other bytes) and reversing the apt-twin tags does not give the old digest')
+                    proof = 'apt-twin diff: ' + ', '.join(apt_twin_diff(od, new_dir))
                 else:
                     commit = str((es.get('supersedes') or {}).get('efe_commit') or '')
                     rel = f"tasks/{e['benchmark']}/{name}"
@@ -889,7 +977,8 @@ def main() -> None:
                     if td_helper.digest(od) != old:
                         raise RuntimeError('the EFE export does not hash to the superseded digest')
                     proof, src = 'lp_threads_only diff: ' + ', '.join(lp_only_diff(od, new_dir)), f'EFE@{commit}'
-                label = {'rule': 'carry-over (decision 64a)', 'from_digest': old, 'source': src, 'proof': proof}
+                label = {'rule': 'carry-over (decision 64d, apt twin)' if kind == 'apt' else 'carry-over (decision 64a)',
+                         'from_digest': old, 'source': src, 'proof': proof}
                 carried[name][old] = label
                 if td_helper.declares_gpu(od):
                     for g, x in td_helper.candidate_digests(od).items():
