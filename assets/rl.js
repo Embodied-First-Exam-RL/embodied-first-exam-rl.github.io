@@ -107,7 +107,7 @@ function chrome() {
   const on = PAGE === 'suites' || PAGE === 'home' || PAGE === 'suite' || PAGE === 'tasks';
   if (nav) nav.outerHTML = `<nav class="nav always" aria-label="Sections">
       <a class="wordmark" href="${url()}"><span class="mark" aria-hidden="true">${markSvg()}</span>EFE-RL Splits</a>
-      <div class="nav-links"><a href="${url('suites/')}"${on ? ' class="active"' : ''}>Suites</a>${SPLITS.map(([id, label]) => `<a href="${url('suites/')}#${id}">${label}</a>`).join('')}<a href="${url('suites/')}#about">About</a></div>
+      <div class="nav-links"><a href="${url('suites/')}"${on ? ' class="active"' : ''}>Suites</a>${SPLITS.map(([id, label]) => `<a href="${url('suites/')}#${id}">${label}</a>`).join('')}<a href="${url('suites/')}#about">About</a><a href="${url('robo_rsi/')}"${PAGE === 'robo_rsi' ? ' class="active"' : ''}>${esc(ROBO_RSI_TITLE)}</a></div>
       <button class="icon-btn menu-btn" id="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">${MENU}</button>
       <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between day and night">${MOON}${SUN}</button>
     </nav>`;
@@ -362,6 +362,15 @@ async function suitePage(site, cov) {
   taskGrid(site, sp, tasks);
 }
 
+/** One task card (a task = its mode dirs, groupModes): the suite pages and the robo_rsi page. extra: more pills. */
+function taskCard(site, spId, g, extra = '') {
+    const t = g.rep, m = mediaOf(spId, t);
+    return `<a class="task-card" href="${esc(taskUrl(spId, t))}">
+      <div class="media">${m ? `${img(m.posterUrl, benchCode(site, t.bench))}<video muted loop playsinline preload="none" data-src="${esc(m.videoUrl)}" aria-hidden="true"></video><span class="watch-mark k-${esc(m.kind)}">▶ ${esc(KIND[m.kind])}</span>` : placeholder('', 'no video yet')}${codeMark(site, t.bench)}${t.h100 ? '<span class="core-mark h100" title="' + esc(H100_NOTE + (t.h100_via === 'twin' ? ' Verified via its standard twin.' : '')) + '">H100</span>' : ''}</div>
+      <div class="body"><h4 title="${esc(t.title)}">${esc(shortTitle(t.title))}</h4><p class="t-sentence">${esc(t.sentence)}</p>
+        <div class="t-pills">${readyPills(g.members.find((x) => x.readiness) || t)}${g.members.length > 1 ? `<span class="pill" title="Modes available">${modesLine(g.members)}</span>` : modePill(t.mode)}${Array.isArray(t.badges) ? badgePills(t) : (t.nop_pending === true ? '<span class="pill fail" title="Validation incomplete: the no-op (do-nothing) check is still pending">nop pending</span>' : '')}${t.has_log ? '<span class="pill log">log</span>' : ''}${rolloutOf(spId, t) ? `<span class="pill base" title="${esc(BASE_LABEL)}">base: ${rolloutOf(spId, t).verdict}</span>` : ''}${t.variant_of ? '<span class="pill dash">variant</span>' : ''}${extra}</div></div></a>`;
+}
+
 function taskGrid(site, sp, modeDirs) {
   const tasks = groupModes(modeDirs, sp.id);
   const modes = MODES.filter((m) => modeDirs.some((t) => t.mode === m));
@@ -398,13 +407,7 @@ function taskGrid(site, sp, modeDirs) {
   const match = (t) => (!state.mode || t.members.some((x) => x.mode === state.mode)) && (!state.subset || t.subset_label === state.subset)
     && (!state.video || String(+t.members.some((x) => mediaOf(sp.id, x))) === state.video)
     && (!state.q || state.q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => HAY.get(t).includes(w)));
-  const card = (g) => {
-    const t = g.rep, m = mediaOf(sp.id, t);
-    return `<a class="task-card" href="${esc(taskUrl(sp.id, t))}">
-      <div class="media">${m ? `${img(m.posterUrl, benchCode(site, t.bench))}<video muted loop playsinline preload="none" data-src="${esc(m.videoUrl)}" aria-hidden="true"></video><span class="watch-mark k-${esc(m.kind)}">▶ ${esc(KIND[m.kind])}</span>` : placeholder('', 'no video yet')}${codeMark(site, t.bench)}${t.h100 ? '<span class="core-mark h100" title="' + esc(H100_NOTE + (t.h100_via === 'twin' ? ' Verified via its standard twin.' : '')) + '">H100</span>' : ''}</div>
-      <div class="body"><h4 title="${esc(t.title)}">${esc(shortTitle(t.title))}</h4><p class="t-sentence">${esc(t.sentence)}</p>
-        <div class="t-pills">${readyPills(g.members.find((x) => x.readiness) || t)}${g.members.length > 1 ? `<span class="pill" title="Modes available">${modesLine(g.members)}</span>` : modePill(t.mode)}${Array.isArray(t.badges) ? badgePills(t) : (t.nop_pending === true ? '<span class="pill fail" title="Validation incomplete: the no-op (do-nothing) check is still pending">nop pending</span>' : '')}${t.has_log ? '<span class="pill log">log</span>' : ''}${rolloutOf(sp.id, t) ? `<span class="pill base" title="${esc(BASE_LABEL)}">base: ${rolloutOf(sp.id, t).verdict}</span>` : ''}${t.variant_of ? '<span class="pill dash">variant</span>' : ''}</div></div></a>`;
-  };
+  const card = (g) => taskCard(site, sp.id, g);
   function draw() {
     const hits = tasks.filter(match);
     const box = $('#tasks');
@@ -533,6 +536,50 @@ function runBlock(run) {
       ${ep.map((e) => `<tr>${cols.map((c) => `<td>${e[c] === undefined || e[c] === null ? '' : esc(typeof e[c] === 'object' ? JSON.stringify(e[c]) : e[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>` : ''}`;
 }
 
+/* --------------------------------------------------------------------------------------------- robo_rsi: a fixed task set */
+
+const ROBO_RSI_TITLE = 'robo_rsi';   // the page's name (nav label, heading, title): rename here
+const RR_SPLITS = [['train', 'train', 'Train'], ['val', 'dev', 'Val']];   // [manifest split, site split id, label]
+RR_SPLITS.push(['test', 'test', 'Test']);
+/** robo_rsi/manifest.json: a frozen list (task, suite, split, per mode: ready form, digest, engine, site row). Membership
+ * comes from the manifest only; cards (video, title, instruction) from the current data/tasks-<split>.json. */
+async function roboRsiPage(site) {
+  const [man, ...rows] = await Promise.all([getJSON('robo_rsi/manifest.json'), ...RR_SPLITS.map(([, s]) => getJSON(`data/tasks-${s}.json`))]);
+  const idx = Object.fromEntries(RR_SPLITS.map(([, s], i) => [s, new Map(rows[i].map((t) => [t.id, t]))]));
+  document.title = `${ROBO_RSI_TITLE} · EFE-RL Splits`;
+  const tasks = Array.isArray(man.tasks) ? man.tasks : [];
+  const n = (sp, b) => tasks.filter((r) => r.split === sp && (!b || r.suite === b)).length;
+  const tot = (b) => tasks.filter((r) => !b || r.suite === b).length;
+  const head = (b) => `${plural(tot(b), 'task')} (${RR_SPLITS.map(([sp, , l]) => `${l.toLowerCase()} ${int(n(sp, b))}`).join(' / ')})`;
+  const day = String(man.frozen_at || '').slice(0, 10);
+  const card = (r, ssp) => {
+    const ms = MODES.filter((m) => r.modes?.[m]);
+    const rd = { task_ready: true, oracle_ready: true, modes: Object.fromEntries(ms.map((m) => [m, { ready: true, oracle: true }])) };
+    const found = ms.map((m) => idx[ssp].get(r.modes[m].site_id)).filter(Boolean).map((x) => Object.assign(Object.create(x), { readiness: rd }));
+    const eng = [...new Set(ms.map((m) => r.modes[m].engine))].join(' · ');
+    if (!found.length) return `<div class="task-card"><div class="media">${placeholder('', 'not listed')}${codeMark(site, r.suite)}</div><div class="body"><h4>${esc(r.task)}</h4><div class="t-pills">${readyPills({ readiness: rd })}<span class="pill">${esc(eng)}</span></div></div></div>`;
+    found.sort((a, b) => (!!mediaOf(ssp, b) - !!mediaOf(ssp, a)) || MODES.indexOf(a.mode) - MODES.indexOf(b.mode));
+    const g = Object.assign(Object.create(found[0]), { rep: found[0], members: found });
+    return taskCard(site, ssp, g, `<span class="pill" title="Simulator of the ready form">${esc(eng)}</span>`);
+  };
+  const suites = (Array.isArray(man.suites) ? man.suites : []).slice().sort((a, b) => benchName(site, a).localeCompare(benchName(site, b)));
+  app().innerHTML = `<header class="page-head"><p class="kicker">EFE-RL · ${esc(ROBO_RSI_TITLE)}</p><h1>${esc(ROBO_RSI_TITLE)}</h1>
+      <p class="lede">${esc(head(''))}: the tasks of ${esc(suites.map((b) => benchName(site, b)).join(', '))} that are both <b>task ready</b> and <b>oracle ready</b>, grouped by their split.</p>
+      <p class="rl-note">Fixed task set (frozen ${esc(day)}, split registry ${esc(String(man.registry_commit || '').slice(0, 10))}). Later releases keep exactly this set; only the cards' videos and details refresh.
+        Download: <a class="link" href="${esc(url('robo_rsi/manifest.json'))}">manifest.json</a> · <a class="link" href="${esc(url('robo_rsi/tasks.csv'))}">tasks.csv</a></p>
+      <div class="filters chips">${suites.map((b) => `<a class="chip" href="#${esc(b)}">${esc(benchName(site, b))} · ${int(tot(b))}</a>`).join('')}<a class="chip" href="#rr-about">Definition</a></div></header>
+    <section class="section tight">${suites.map((b) => `<div class="suite-group" id="${esc(b)}"><h3 class="sg-head">${codeMark(site, b)} ${esc(benchName(site, b))}<small>${esc(head(b))}</small></h3>
+      ${RR_SPLITS.map(([sp, ssp, l]) => { const rs = tasks.filter((r) => r.suite === b && r.split === sp);
+        return `<h4 class="rr-split"><span class="rel-tag split-tag sp-${esc(ssp)}">${esc(l)}</span> ${plural(rs.length, 'task')}</h4>${rs.length ? `<div class="task-grid">${rs.map((r) => card(r, ssp)).join('')}</div>` : '<p class="dim">No task of this suite in this split is both task ready and oracle ready.</p>'}`; }).join('')}</div>`).join('')}</section>
+    <section class="section band" id="rr-about"><div class="sec-head"><div class="sec-title"><h2>Definition</h2></div></div><div class="rl-prose">
+      <p><b>Task ready</b>: every mode of the task (standard and privileged, and realtime where it has one) has a live form, not stale and not on hold, on MuJoCo 4.0.1 or Newton.</p>
+      <p><b>Oracle ready</b>: every mode's ready form has its own oracle, a scripted solution that gets reward 1 on that form.</p>
+      <p>The split of each task is its existing registry split (Val is the registry's <code>val</code>, shown as Dev elsewhere on this site). Each card opens the task's page; its simulator pill names the engine of the ready form.</p>
+      <p>Basis: test ${esc(man.basis?.test || '')}; train and val ${esc(man.basis?.train || '')}.</p></div></section>`;
+  hoverPlay($$('.task-card'));
+  if (location.hash) document.getElementById(dec(location.hash.slice(1)))?.scrollIntoView();
+}
+
 /* --------------------------------------------------------------------------------------------- 404 / old URLs */
 
 async function missingPage(site) {
@@ -553,6 +600,7 @@ async function missingPage(site) {
     if (PAGE === 'home' || PAGE === 'suites') suitesPage(site, cov);
     if (PAGE === 'suite') await suitePage(site, cov);
     if (PAGE === 'tasks') await taskPage(site);
+    if (PAGE === 'robo_rsi') await roboRsiPage(site);
     if (PAGE === 'legacy') await legacyRedirect(site);
     if (PAGE === 'missing') await missingPage(site);
   } catch (e) {
