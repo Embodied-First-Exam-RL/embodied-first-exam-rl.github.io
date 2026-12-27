@@ -19,38 +19,48 @@
 <main>
   <header class="page-head">
     <p class="kicker">EFE-RL · Unified Pool Expansion</p>
-    <h1>MuJoCo 4 &amp; CPU/H100 Pool</h1>
-    <p class="lede">Unified task pool aligned with the full RUA Leaderboard (LIBERO, RoboDojo, RoboLab-120) plus RoboARC and BEHAVIOR-1K — no train/dev/test splits. Admission bar: runnable on CPU + H100/B200 compute GPUs with no RTX / RT-core dependency.</p>
+    <h1>MuJoCo 4 &amp; Stage-2 Diverse Seeds</h1>
+    <p class="lede">Unified task and seed pool (~29,600+ verified seeds ready, no train/dev/test splits) aligned with the full RUA Leaderboard plus Stage-2 6-axis multi-dimensional diverse seeds. Admission bar: runnable on CPU + H100/B200 compute GPUs with no RTX / RT-core dependency. Scripted-oracle videos only; no model rollouts.</p>
   </header>
 
   <section class="section">
-    <div class="sec-head"><div class="sec-title"><h2>Suite Verification Summary</h2></div></div>
+    <div class="sec-head"><div class="sec-title"><h2>Suite Verification &amp; Seeds Ready Summary</h2></div></div>
     <table class="facts-table" style="width:100%">
       <thead>
-        <tr>
-          <th>Suite</th>
-          <th>Engine</th>
-          <th>Tasks</th>
-          <th>Frozen Seeds / Layouts</th>
-          <th>Verification Status</th>
-        </tr>
+        <tr><th>Suite</th><th>Engine</th><th>Tasks</th><th>Seeds Ready</th><th>Verification Status</th></tr>
       </thead>
       <tbody>
         <tr><td><b>LIBERO</b></td><td>Original MuJoCo (CPU)</td><td>40</td><td>2,000</td><td>40/40 assembled (1,922/2,000 reference solutions verified)</td></tr>
         <tr><td><b>LIBERO-Pro</b></td><td>Original MuJoCo (CPU)</td><td>160</td><td>8,000</td><td>160/160 assembled (7,228/8,000 reference solutions verified)</td></tr>
         <tr><td><b>LIBERO-Plus</b></td><td>Original MuJoCo (CPU)</td><td>280</td><td>10,030</td><td>280/280 indexed (9,655/10,030 reference solutions verified)</td></tr>
-        <tr><td><b>RoboLab-120</b></td><td>MuJoCo 4.0.1 (CPU)</td><td>120</td><td>1,200</td><td>47/47 scenes converted, 15/15 predicates verified, 10/10 Standard replays passed</td></tr>
-        <tr><td><b>RoboDojo (Primary 40 rows)</b></td><td>MuJoCo 4.0.1 (CPU)</td><td>40</td><td>2,228</td><td>2,228/2,228 build &amp; nop verified (19 unstable toaster layouts quarantined/replaced)</td></tr>
-        <tr><td><b>RoboDojo (New Rigid 15 rows)</b></td><td>MuJoCo 4.0.1 (CPU)</td><td>15 (12 verified)</td><td>750</td><td>750/750 build &amp; nop verified; 12/15 replay-verified (34 trajectories); 4 PBD rows excluded</td></tr>
-        <tr><td><b>RoboARC</b></td><td>MuJoCo 3.14 Raster + MJ4</td><td>68 instances (155 Std forms)</td><td>—</td><td>96 non-stale CPU/H100 raster &amp; MJ4 forms cataloged; 58 Nyx RT-core-only excluded</td></tr>
+        <tr><td><b>RoboLab-120</b></td><td>MuJoCo 4.0.1 (CPU)</td><td>120</td><td>1,200</td><td>47/47 scenes, 15/15 predicates, 1,200/1,200 clean seeds (0 autopass, 0 drift &gt;5 cm), 50/120 tasks Standard-verified</td></tr>
+        <tr><td><b>RoboDojo (Primary 40 + Rigid 15)</b></td><td>MuJoCo 4.0.1 (CPU)</td><td>45 non-PBD</td><td>2,628</td><td>2,228/2,228 primary + 750/750 extension layouts verified; align_blocks 165/165 (100%); 25/40 primary + 15/15 rigid families verified</td></tr>
+        <tr><td><b>MetaWorldPlus (Stage-2)</b></td><td>MuJoCo 4.0.1 (+ native 3.3.0)</td><td>50</td><td>2,500</td><td>6-axis simultaneous perturbation (6.46 cm XY spread, 100% retained scripted-oracle pass; +2,500 matched native 3.3.0)</td></tr>
+        <tr><td><b>ABC-Sim (Stage-2)</b></td><td>MuJoCo 4.0.1 (CPU)</td><td>29</td><td>1,450</td><td>6-axis simultaneous perturbation (13.72 cm XY spread, 100% retained scripted-oracle pass)</td></tr>
+        <tr><td><b>RoboUniverse (Stage-2)</b></td><td>MuJoCo 4.0.1 (CPU)</td><td>19</td><td>950</td><td>6-axis simultaneous perturbation (14.81 cm XY spread, 100% retained scripted-oracle pass)</td></tr>
+        <tr><td><b>RoboARC</b></td><td>MuJoCo 3.14 Raster + MJ4</td><td>68 instances (155 Std)</td><td>—</td><td>96 non-stale CPU/H100 raster &amp; MJ4 forms cataloged; 58 Nyx RT-core-only excluded</td></tr>
         <tr><td><b>BEHAVIOR-1K</b></td><td>Newton / MuJoCo-Warp</td><td>64 existing (+26 audited)</td><td>—</td><td>64 Newton entries cataloged; 26 remaining audited (5 spatial candidates, 21 semantic blockers)</td></tr>
       </tbody>
     </table>
   </section>
 
   <section class="section band">
-    <div class="sec-head"><div class="sec-title"><h2>Scripted-Oracle Videos (MuJoCo 4 RoboDojo New Rigid Ports)</h2><p>Served from <code>Embodied-First-Exam-RL/efe-rl-site-media</code> (H.264 MP4, head + left/right wrist cameras, fresh-process verified pass). No model rollouts.</p></div></div>
+    <div class="sec-head"><div class="sec-title"><h2>Stage-2 Multi-Axis Diverse Seeds — Scripted-Oracle Videos</h2><p>Paired multi-axis diverse seeds verified on CPU with passing scripted oracles (served from <code>Embodied-First-Exam-RL/efe-rl-site-media</code>).</p></div></div>
     <div class="task-grid">
+      <div class="task-card"><div class="media"><video controls playsinline preload="metadata" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/stage2-seeds/metaworldplus-basketball-i00-014-012.mp4"></video></div><div class="body"><h4>MetaWorldPlus · basketball (paired seeds)</h4><p class="t-sentence">6-axis diverse seeds · scripted oracle verified.</p></div></div>
+      <div class="task-card"><div class="media"><video controls playsinline preload="metadata" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/stage2-seeds/metaworldplus-pick-place-i00-026-014.mp4"></video></div><div class="body"><h4>MetaWorldPlus · pick-place (paired seeds)</h4><p class="t-sentence">6-axis diverse seeds · scripted oracle verified.</p></div></div>
+      <div class="task-card"><div class="media"><video controls playsinline preload="metadata" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/stage2-seeds/abc-sim-count-i00-010-005.mp4"></video></div><div class="body"><h4>ABC-Sim · count (paired seeds)</h4><p class="t-sentence">13.7 cm XY spread · scripted oracle verified.</p></div></div>
+      <div class="task-card"><div class="media"><video controls playsinline preload="metadata" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/stage2-seeds/abc-sim-hang-mug-i00-024-019.mp4"></video></div><div class="body"><h4>ABC-Sim · hang-mug (paired seeds)</h4><p class="t-sentence">Multi-axis layout &amp; pose diversity · scripted oracle verified.</p></div></div>
+      <div class="task-card"><div class="media"><video controls playsinline preload="metadata" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/stage2-seeds/robouniverse-002604-006-003.mp4"></video></div><div class="body"><h4>RoboUniverse · 002604 (paired seeds)</h4><p class="t-sentence">14.8 cm XY spread · scripted oracle verified.</p></div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><div class="sec-title"><h2>RoboDojo 15/15 Rigid &amp; Mechanism Ports — Scripted-Oracle Videos</h2><p>Includes physics-repaired helical screws, 1 ms tic-tac-toe &amp; imitation demos, tube-rack insertion, and conveyor pickup (H.264 MP4, head + left/right wrist cameras, fresh-process verified pass).</p></div></div>
+    <div class="task-grid">
+      <div class="task-card"><div class="media"><video controls playsinline preload="metadata" poster="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/fasten_screws_s21.jpg" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/fasten_screws_s21.mp4"></video></div><div class="body"><h4>fasten_screws (seed 21)</h4><p class="t-sentence">Real 3 mm-pitch helical thread contacts (~2.0 turns/nut, &gt;10.36 mm insertion).</p></div></div>
+      <div class="task-card"><div class="media"><video controls playsinline preload="metadata" poster="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/play_tic_tac_toe_s0.jpg" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/play_tic_tac_toe_s0.mp4"></video></div><div class="body"><h4>play_tic_tac_toe (seed 0)</h4><p class="t-sentence">4x1 ms integration fix (36/36 opponent accuracy); full 9-cell game verified.</p></div></div>
+      <div class="task-card"><div class="media"><video controls playsinline preload="metadata" poster="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/imitate_sorting_sequence_s0.jpg" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/imitate_sorting_sequence_s0.mp4"></video></div><div class="body"><h4>imitate_sorting_sequence (seed 0)</h4><p class="t-sentence">4x1 ms integration fix; full 5-object demonstration &amp; staged sort verified.</p></div></div>
       <div class="task-card"><div class="media"><video controls playsinline preload="metadata" poster="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/rdnew_insert_tubes_0.jpg" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/rdnew_insert_tubes_0.mp4"></video></div><div class="body"><h4>insert_tubes (seed 0)</h4><p class="t-sentence">Tube-rack collision openings repaired; fresh-process replay verified.</p></div></div>
       <div class="task-card"><div class="media"><video controls playsinline preload="metadata" poster="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/rdnew_match_and_pick_from_conveyor_0.jpg" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/rdnew_match_and_pick_from_conveyor_0.mp4"></video></div><div class="body"><h4>match_and_pick_from_conveyor (seed 0)</h4><p class="t-sentence">Driven conveyor fixture converted; fresh-process replay verified.</p></div></div>
       <div class="task-card"><div class="media"><video controls playsinline preload="metadata" poster="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/rdnew_cover_blocks_0.jpg" src="https://huggingface.co/datasets/Embodied-First-Exam-RL/efe-rl-site-media/resolve/main/site/mj4-pool/robodojo-new-rigid/rdnew_cover_blocks_0.mp4"></video></div><div class="body"><h4>cover_blocks (seed 0)</h4><p class="t-sentence">Bimanual block covering; fresh-process replay verified.</p></div></div>
