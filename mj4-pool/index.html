@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EFE-RL · CPU + H100/B200 Unified Pool &amp; MuJoCo 4 Expansion</title>
+<link rel="stylesheet" href="../assets/exam.css?v=bab254bf">
+<link rel="stylesheet" href="../assets/rl.css?v=bab254bf">
+<script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('rl-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body data-page="mj4-pool">
+<main style="max-width:1080px;margin:0 auto;padding:32px 24px 64px">
+  <p class="kicker"><a href="../index.html">← EFE-RL Suites</a> · CPU + H100/B200 Pool Expansion</p>
+  <h1>MuJoCo 4 &amp; CPU/H100 Pool Expansion (2026-12-26)</h1>
+  <p class="lede">Unified pool status aligned with the full RUA Leaderboard (LIBERO, RoboDojo, RoboLab-120) plus RoboARC and BEHAVIOR-1K. Admission bar: runnable on CPU + H100/B200 compute GPUs with no RTX / RT-core dependency. No model rollouts or scores are shown.</p>
+
+  <section class="section">
+    <h2>Suite Verification Summary</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:14px">
+      <thead>
+        <tr style="text-align:left;border-bottom:2px solid #cbd5e1">
+          <th style="padding:8px">Suite</th>
+          <th style="padding:8px">Engine</th>
+          <th style="padding:8px">Tasks</th>
+          <th style="padding:8px">Frozen Seeds / Layouts</th>
+          <th style="padding:8px">Verification Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #e2e8f0">
+          <td style="padding:8px"><b>LIBERO</b></td>
+          <td style="padding:8px">Original MuJoCo (CPU)</td>
+          <td style="padding:8px">40</td>
+          <td style="padding:8px">2,000</td>
+          <td style="padding:8px">40/40 assembled (1,922/2,000 reference solutions verified)</td>
+        </tr>
+        <tr style="border-bottom:1px solid #e2e8f0">
+          <td style="padding:8px"><b>LIBERO-Pro</b></td>
+          <td style="padding:8px">Original MuJoCo (CPU)</td>
+          <td style="padding:8px">160</td>
+          <td style="padding:8px">8,000</td>
+          <td style="padding:8px">160/160 assembled (7,228/8,000 reference solutions verified)</td>
+        </tr>
+        <tr style="border-bottom:1px solid #e2e8f0">
+          <td style="padding:8px"><b>LIBERO-Plus</b></td>
+          <td style="padding:8px">Original MuJoCo (CPU)</td>
+          <td style="padding:8px">280</td>
+          <td style="padding:8px">10,030</td>
+          <td style="padding:8px">280/280 indexed (9,655/10,030 reference solutions verified)</td>
+        </tr>
+        <tr style="border-bottom:1px solid #e2e8f0">
+          <td style="padding:8px"><b>RoboLab-120</b></td>
+          <td style="padding:8px">MuJoCo 4.0.1 (CPU)</td>
+          <td style="padding:8px">120</td>
+          <td style="padding:8px">1,200</td>
+          <td style="padding:8px">47/47 scenes converted, 15/15 predicates verified, 10/10 Standard replays passed</td>
+        </tr>
+        <tr style="border-bottom:1px solid #e2e8f0">
+          <td style="padding:8px"><b>RoboDojo (Primary 40 rows)</b></td>
+          <td style="padding:8px">MuJoCo 4.0.1 (CPU)</td>
+          <td style="padding:8px">40</td>
+          <td style="padding:8px">2,228</td>
+          <td style="padding:8px">2,228/2,228 build &amp; nop verified (19 unstable toaster layouts quarantined/replaced)</td>
+        </tr>
+        <tr style="border-bottom:1px solid #e2e8f0">
+          <td style="padding:8px"><b>RoboDojo (New Rigid 15 rows)</b></td>
+          <td style="padding:8px">MuJoCo 4.0.1 (CPU)</td>
+          <td style="padding:8px">15 (12 verified)</td>
+          <td style="padding:8px">750</td>
+          <td style="padding:8px">750/750 build &amp; nop verified; 12/15 replay-verified (34 trajectories); 4 PBD rows excluded</td>
+        </tr>
+        <tr style="border-bottom:1px solid #e2e8f0">
+          <td style="padding:8px"><b>RoboARC</b></td>
+          <td style="padding:8px">MuJoCo 3.14 Raster + MJ4</td>
+          <td style="padding:8px">68 instances (155 Std forms)</td>
+          <td style="padding:8px">—</td>
+          <td style="padding:8px">96 non-stale CPU/H100 raster &amp; MJ4 forms cataloged; 58 Nyx RT-core-only excluded</td>
+        </tr>
+        <tr style="border-bottom:1px solid #e2e8f0">
+          <td style="padding:8px"><b>BEHAVIOR-1K</b></td>
+          <td style="padding:8px">Newton / MuJoCo-Warp</td>
+          <td style="padding:8px">64 existing (+26 audited)</td>
+          <td style="padding:8px">—</td>
+          <td style="padding:8px">64 Newton entries cataloged; 26 remaining audited (5 spatial candidates, 21 semantic blockers)</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <h2>Scripted-Oracle Video Stage</h2>
+    <p>Scripted-oracle videos for the newly verified RoboDojo rigid/mechanism ports are staged locally (metadata-stripped, WebM/VP9) for upload to <code>Embodied-First-Exam-RL/efe-rl-site-media</code> via the designated upload host per the project publishing policy.</p>
+  </section>
+</main>
+</body>
+</html>
