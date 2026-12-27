@@ -114,6 +114,18 @@ function mergeSuites(site, cov) {
 /* --------------------------------------------------------------------------------------------- media (Hugging Face) */
 
 let HF = null;
+let SEEDS = null;   // data/seeds.json: verified seeds ready per benchmark and per base task
+const benchSeeds = (b) => {
+  const v = SEEDS?.benches?.[b];
+  return v && Number.isFinite(v.seeds_ready) ? v.seeds_ready : null;
+};
+const taskSeeds = (t) => {
+  if (!t) return null;
+  if (Array.isArray(t.seeds) && t.seeds.length) return t.seeds.length;
+  const k = `${t.bench}/${baseOf(t.id)}`;
+  const v = SEEDS?.tasks?.[k];
+  return Number.isFinite(v) ? v : null;
+};
 function mediaOf(sp, t) {
   const m = t?.media;
   if (!m || !KIND[m.kind] || m.model || !m.video || !m.poster) return null;
@@ -227,6 +239,7 @@ function simOf(site, b, sims) {
 
 const RD_TASK_TITLE = 'Task ready: every mode of this task (standard and privileged; realtime where it has one) is ready';
 const RD_ORACLE_TITLE = 'Oracle ready: every mode of this task has its own oracle (a scripted solution that passes the verifier)';
+const RD_SEED_TITLE = 'Seeds ready: verified initial states / samples available for this task (canonical start + validated diverse seeds)';
 function rdModes(t) {
   const r = t?.readiness;
   return r && typeof r === 'object' && r.modes && typeof r.modes === 'object' ? MODES.filter((m) => r.modes[m]) : [];
@@ -238,11 +251,18 @@ function readyPills(t) {
   const tr = r.task_ready === true ? `<span class="pill ok rd" title="${esc(RD_TASK_TITLE)}">task ready ✓</span>`
     : `<span class="pill fail rd" title="${esc(RD_TASK_TITLE)}">task ready ✗${miss.length ? ` · ${esc(miss.join(', '))} not ready` : ''}</span>`;
   const or = `<span class="pill ${r.oracle_ready === true ? 'ok' : 'fail'} rd" title="${esc(RD_ORACLE_TITLE)}">oracle ready ${r.oracle_ready === true ? '✓' : '✗'} · ${ms.map((m) => `${esc(m)} ${r.modes[m].oracle === true ? '✓' : '✗'}`).join(' · ')}</span>`;
-  return tr + or;
+  const ns = taskSeeds(t);
+  const sr = ns !== null ? `<span class="pill ${ns > 0 ? 'ok' : 'fail'} rd" title="${esc(RD_SEED_TITLE)}">${plural(ns, 'seed')} ready</span>` : '';
+  return tr + or + sr;
 }
 const CARRIED = 'carried over from an earlier version with identical physics';
-const rdLine = (x) => { const r = x?.readiness; return r && Number.isFinite(r.tasks) && r.labelled > 0
-  ? `${int(r.task_ready)}/${int(r.tasks)} tasks ready, ${int(r.oracle_ready)}/${int(r.tasks)} oracle ready${r.oracle_carried > 0 ? ` (${int(r.oracle_carried)} ${CARRIED})` : ''}${r.labelled < r.tasks ? ` (${int(r.tasks - r.labelled)} not labelled)` : ''}` : ''; };
+const rdLine = (x, overrideSeeds = null) => {
+  const r = x?.readiness;
+  if (!r || !Number.isFinite(r.tasks) || r.labelled <= 0) return '';
+  const ns = overrideSeeds !== null ? overrideSeeds : (x?.id ? benchSeeds(x.id) : null);
+  const sPart = ns !== null ? `, ${plural(ns, 'seed')} ready` : '';
+  return `${int(r.task_ready)}/${int(r.tasks)} tasks ready, ${int(r.oracle_ready)}/${int(r.tasks)} oracle ready${sPart}${r.oracle_carried > 0 ? ` (${int(r.oracle_carried)} ${CARRIED})` : ''}${r.labelled < r.tasks ? ` (${int(r.tasks - r.labelled)} not labelled)` : ''}`;
+};
 const robotsLine = (rs) => (rs.length > 1 ? `${rs[0]} and ${rs.length - 1} more` : rs[0] || '');
 const nameTag = (b, sim) => (b === 'sirua-tb' ? '<span class="name-tag"><i aria-hidden="true">✦</i>task builder</span>' : sim.port ? '<span class="name-tag port"><i aria-hidden="true">✦</i>MuJoCo 4 port</span>' : '');
 
@@ -253,7 +273,7 @@ function suiteCard(site, cov, s, o = {}) {
   return `<a class="suite-card" href="${esc(o.href || unifiedSuiteUrl(s.id))}">
     <div class="media">${c ? `${img(c.imgUrl, benchCode(site, s.id))}<video muted loop playsinline preload="none" data-src="${esc(c.videoUrl)}" aria-hidden="true"></video>` : placeholder(benchCode(site, s.id))}${o.tag ?? ''}</div>
     <div class="body"><h4>${esc(benchName(site, s.id))}${nameTag(s.id, sim)}${h100Tag(s.h100)}</h4><p>${esc(b.blurb || s.subsets.join(' · '))}</p>
-      <div class="meta">${o.meta ?? `${plural(s.tasks, 'task')} · ${int(s.with_video)} with video · ${int(s.with_log)} with logs${s.robots.length ? ` · ${esc(robotsLine(s.robots))}` : ''}`}</div>${rdLine(s) ? `<div class="meta rd-line">${esc(rdLine(s))}</div>` : ''}</div></a>`;
+      <div class="meta">${o.meta ?? `${plural(s.tasks, 'task')} · ${int(s.with_video)} with video · ${int(s.with_log)} with logs${s.robots.length ? ` · ${esc(robotsLine(s.robots))}` : ''}`}</div>${rdLine(s) ? `<div class="meta rd-line" title="${esc(SEEDS?.benches?.[s.id]?.note || RD_SEED_TITLE)}">${esc(rdLine(s))}</div>` : ''}</div></a>`;
 }
 
 function hoverPlay(cards) {
@@ -334,11 +354,12 @@ function suitesPage(site, cov) {
     oracle_ready: acc.oracle_ready + s.readiness.oracle_ready,
     oracle_carried: acc.oracle_carried + s.readiness.oracle_carried,
   }), { tasks: 0, labelled: 0, task_ready: 0, oracle_ready: 0, oracle_carried: 0 });
-  $('#home-lede').textContent = `Unified pool of ${int(unified.length)} robot benchmarks (${int(totalTasks)} tasks, no train/dev/test split): Embodied First Exam tasks, CPU MuJoCo 4 ports, Newton ports, and EFE-RL's task builder. Open a suite for its tasks, and a task for its instruction, scripted-oracle video and run logs.`;
+  const totalSeeds = Number.isFinite(SEEDS?.total_seeds_ready) ? SEEDS.total_seeds_ready : null;
+  $('#home-lede').textContent = `Unified pool of ${int(unified.length)} robot benchmarks (${int(totalTasks)} tasks${totalSeeds !== null ? `, ${int(totalSeeds)} seeds ready` : ''}, no train/dev/test split): Embodied First Exam tasks, CPU MuJoCo 4 ports, Newton ports, and EFE-RL's task builder. Open a suite for its tasks, and a task for its instruction, scripted-oracle video and run logs.`;
   headWall(site, cov);
   $('#chips').innerHTML = `<a class="chip" href="#all-suites">All suites · ${int(unified.length)}</a><a class="chip" href="${url('mj4-pool/')}">MuJoCo 4 Expansion ↗</a><a class="chip" href="#about">About</a>`;
   $('#suites').innerHTML = `<div class="suite-group" id="all-suites">
-    <h3 class="sg-head">All benchmark suites<small>${plural(unified.length, 'suite')} · ${plural(totalTasks, 'task')}${rdLine({ readiness: totalRd }) ? ` · ${esc(rdLine({ readiness: totalRd }))}` : ''}</small></h3>
+    <h3 class="sg-head">All benchmark suites<small>${plural(unified.length, 'suite')} · ${plural(totalTasks, 'task')}${rdLine({ readiness: totalRd }, totalSeeds) ? ` · ${esc(rdLine({ readiness: totalRd }, totalSeeds))}` : ''}</small></h3>
     <p class="sg-note">All benchmarks are presented in a single unified pool without train, dev, or test partitions. Admission bar: runnable on CPU + H100/B200 compute GPUs (no RT-core dependency).</p>
     <div class="suite-grid">${unified.map((s) => suiteCard(site, cov, s)).join('')}</div></div>`;
   hoverPlay($$('.suite-card'));
@@ -483,7 +504,7 @@ async function taskPage(site) {
     ['Simulator', svcLabels(site).includes(t.simulator) ? `${esc(t.simulator)}${(() => { const o = originalLine(site, t); return o ? `<br><span class="dim">${esc(o)}</span>` : ''; })()}` : esc(t.simulator || '')],
     ['Originally', (() => { const h = HF?.originals?.[SPLIT]?.[t.id]; return t.original && h && h.video
       ? `<a class="link" href="${esc(HF.base + h.video)}">${esc(t.original.label || 'originally (oracle video)')}</a>` : ''; })()],
-    ['Readiness', (() => { const ms = rdModes(t); return ms.length ? `task ready ${t.readiness.task_ready === true ? '✓' : '✗'} · oracle ready ${t.readiness.oracle_ready === true ? '✓' : '✗'}<br>${ms.map((m) => `<span class="dim">${esc(m)}:</span> ready ${t.readiness.modes[m].ready === true ? '✓' : '✗'}, own oracle ${t.readiness.modes[m].oracle === true ? '✓' : '✗'}${t.readiness.modes[m].oracle === true && t.readiness.modes[m].tier === 'carried' ? ` <span class="dim">(${esc(CARRIED)})</span>` : ''}`).join('<br>')}` : ''; })()],
+    ['Readiness', (() => { const ms = rdModes(t), ns = taskSeeds(t); return ms.length ? `task ready ${t.readiness.task_ready === true ? '✓' : '✗'} · oracle ready ${t.readiness.oracle_ready === true ? '✓' : '✗'}${ns !== null ? ` · ${plural(ns, 'seed')} ready` : ''}<br>${ms.map((m) => `<span class="dim">${esc(m)}:</span> ready ${t.readiness.modes[m].ready === true ? '✓' : '✗'}, own oracle ${t.readiness.modes[m].oracle === true ? '✓' : '✗'}${t.readiness.modes[m].oracle === true && t.readiness.modes[m].tier === 'carried' ? ` <span class="dim">(${esc(CARRIED)})</span>` : ''}`).join('<br>')}` : ''; })()],
     ['Mode', modePill(t.mode)],
     ['Modes', (() => { const sib = all.filter((x) => x.bench === t.bench && baseOf(x.id) === baseOf(t.id)); return sib.length > 1
       ? MODES.filter((m) => sib.some((x) => x.mode === m)).map((m) => { const x = sib.find((y) => y.mode === m); return x.id === t.id
@@ -658,8 +679,9 @@ async function missingPage(site) {
 (async () => {
   chrome();
   try {
-    const [site, cov, hf] = await Promise.all([getJSON('data/site.json'), getJSON('data/covers.json').catch(() => ({})), getJSON('data/hf_media.json').catch(() => null)]);
+    const [site, cov, hf, seeds] = await Promise.all([getJSON('data/site.json'), getJSON('data/covers.json').catch(() => ({})), getJSON('data/hf_media.json').catch(() => null), getJSON('data/seeds.json').catch(() => null)]);
     HF = hf;
+    SEEDS = seeds;
     footer(site);
     if (PAGE === 'home' || PAGE === 'suites') suitesPage(site, cov);
     if (PAGE === 'suite') await suitePage(site, cov);
