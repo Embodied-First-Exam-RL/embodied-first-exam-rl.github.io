@@ -61,7 +61,11 @@ function groupModes(tasks) {
   return [...g.values()].map((ms) => {
     if (ms[0].bench === 'behavior-1k') {
       // Open a ready mode first, preferring Standard even when only its twin has media.
-      const rank = (t) => (t.readiness?.modes?.[t.mode]?.ready === true ? 0 : 3) + MODES.indexOf(t.mode);
+      const rank = (t) => {
+        const ready = t.readiness?.modes?.[t.mode]?.ready === true;
+        const held = behaviorEvidence(t)?.held.includes(t.mode);
+        return (ready ? (held ? 3 : 0) : 6) + MODES.indexOf(t.mode);
+      };
       ms.sort((a, b) => rank(a) - rank(b));
     } else {
       ms.sort((a, b) => (!!mediaOf(b._sp, b) - !!mediaOf(a._sp, a)) || MODES.indexOf(a.mode) - MODES.indexOf(b.mode));
@@ -125,9 +129,10 @@ const benchSeeds = (b) => {
   const v = SEEDS?.benches?.[b];
   return v && Number.isFinite(v.seeds_ready) ? v.seeds_ready : null;
 };
+const behaviorEvidence = (t) => t.bench === 'behavior-1k' ? SEEDS?.benches?.[t.bench]?.activities?.[t.family] : null;
 const taskSeeds = (t) => {
   if (!t) return null;
-  if (Array.isArray(t.seeds) && t.seeds.length) return t.seeds.length;
+  if (t.bench !== 'behavior-1k' && Array.isArray(t.seeds) && t.seeds.length) return t.seeds.length;
   const k = `${t.bench}/${baseOf(t.id)}`;
   const v = SEEDS?.tasks?.[k];
   return Number.isFinite(v) ? v : null;
@@ -263,14 +268,19 @@ function readyPills(t) {
   const or = `<span class="pill ${r.oracle_ready === true ? 'ok' : 'fail'} rd" title="${esc(oracleTitle)}">oracle ready ${r.oracle_ready === true ? '✓' : '✗'} · ${ms.map((m) => `${esc(m)} ${r.modes[m].oracle === true ? '✓' : '✗'}`).join(' · ')}</span>`;
   const ns = taskSeeds(t);
   const sr = ns !== null ? `<span class="pill ${ns > 0 ? 'ok' : 'fail'} rd" title="${esc(RD_SEED_TITLE)}">${plural(ns, 'seed')} ready</span>` : '';
-  return tr + or + sr;
+  const ev = behaviorEvidence(t);
+  const hold = ev?.held.length ? `<span class="pill fail rd">${esc(ev.held.join(' + '))} evaluation on hold</span>` : '';
+  const smoke = ev?.smoke ? '<span class="pill rd" title="Historical render, 300 steps and negative no-op; not proof of success">default start smoke-tested</span>' : '';
+  return tr + or + sr + smoke + hold;
 }
 const CARRIED = 'carried over from an earlier version with identical physics';
 const rdLine = (x, overrideSeeds = null) => {
   const r = x?.readiness;
   if (!r || !Number.isFinite(r.tasks) || r.labelled <= 0) return '';
   const ns = overrideSeeds !== null ? overrideSeeds : (x?.id ? benchSeeds(x.id) : null);
-  const sPart = ns !== null ? `, ${plural(ns, 'seed')} ready` : '';
+  const evidence = x?.id === 'behavior-1k' ? SEEDS?.benches?.[x.id] : null;
+  const checks = Number.isFinite(evidence?.smoke_starts) ? ` · ${int(evidence.smoke_starts)} default starts smoke-tested · ${int(evidence.unheld_tasks)} tasks with a ready mode off hold` : '';
+  const sPart = ns !== null ? `, ${plural(ns, 'seed')} ready${checks}` : '';
   return `${int(r.task_ready)}/${int(r.tasks)} tasks ready, ${int(r.oracle_ready)}/${int(r.tasks)} oracle ready${sPart}${r.oracle_carried > 0 ? ` (${int(r.oracle_carried)} ${CARRIED})` : ''}${r.labelled < r.tasks ? ` (${int(r.tasks - r.labelled)} not labelled)` : ''}`;
 };
 const robotsLine = (rs) => (rs.length > 1 ? `${rs[0]} and ${rs.length - 1} more` : rs[0] || '');
