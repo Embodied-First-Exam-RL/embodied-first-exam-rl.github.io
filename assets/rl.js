@@ -59,7 +59,13 @@ function groupModes(tasks) {
   const g = new Map();
   for (const t of tasks) { const k = `${t.bench}|${baseOf(t.id)}`; if (!g.has(k)) g.set(k, []); g.get(k).push(t); }
   return [...g.values()].map((ms) => {
-    ms.sort((a, b) => (!!mediaOf(b._sp, b) - !!mediaOf(a._sp, a)) || MODES.indexOf(a.mode) - MODES.indexOf(b.mode));
+    if (ms[0].bench === 'behavior-1k') {
+      // Open a ready mode first, preferring Standard even when only its twin has media.
+      const rank = (t) => (t.readiness?.modes?.[t.mode]?.ready === true ? 0 : 3) + MODES.indexOf(t.mode);
+      ms.sort((a, b) => rank(a) - rank(b));
+    } else {
+      ms.sort((a, b) => (!!mediaOf(b._sp, b) - !!mediaOf(a._sp, a)) || MODES.indexOf(a.mode) - MODES.indexOf(b.mode));
+    }
     return Object.assign(Object.create(ms[0]), { rep: ms[0], members: ms });
   });
 }
@@ -248,9 +254,13 @@ function readyPills(t) {
   const r = t?.readiness, ms = rdModes(t);
   if (!ms.length) return '';
   const miss = ms.filter((m) => r.modes[m].ready !== true);
-  const tr = r.task_ready === true ? `<span class="pill ok rd" title="${esc(RD_TASK_TITLE)}">task ready ✓</span>`
-    : `<span class="pill fail rd" title="${esc(RD_TASK_TITLE)}">task ready ✗${miss.length ? ` · ${esc(miss.join(', '))} not ready` : ''}</span>`;
-  const or = `<span class="pill ${r.oracle_ready === true ? 'ok' : 'fail'} rd" title="${esc(RD_ORACLE_TITLE)}">oracle ready ${r.oracle_ready === true ? '✓' : '✗'} · ${ms.map((m) => `${esc(m)} ${r.modes[m].oracle === true ? '✓' : '✗'}`).join(' · ')}</span>`;
+  const behavior = t.bench === 'behavior-1k';
+  const taskTitle = behavior ? 'One ready mode is enough. Standard is preferred; Privileged also counts.' : RD_TASK_TITLE;
+  const oracleTitle = behavior ? 'A scripted solution must pass the verifier in at least one ready mode.' : RD_ORACLE_TITLE;
+  const passed = ms.filter((m) => r.modes[m].ready === true);
+  const tr = r.task_ready === true ? `<span class="pill ok rd" title="${esc(taskTitle)}">task ready ✓${behavior ? ` · ${esc(passed.join(' + '))}` : ''}</span>`
+    : `<span class="pill fail rd" title="${esc(taskTitle)}">task ready ✗${miss.length ? ` · ${esc(miss.join(', '))} not ready` : ''}</span>`;
+  const or = `<span class="pill ${r.oracle_ready === true ? 'ok' : 'fail'} rd" title="${esc(oracleTitle)}">oracle ready ${r.oracle_ready === true ? '✓' : '✗'} · ${ms.map((m) => `${esc(m)} ${r.modes[m].oracle === true ? '✓' : '✗'}`).join(' · ')}</span>`;
   const ns = taskSeeds(t);
   const sr = ns !== null ? `<span class="pill ${ns > 0 ? 'ok' : 'fail'} rd" title="${esc(RD_SEED_TITLE)}">${plural(ns, 'seed')} ready</span>` : '';
   return tr + or + sr;
@@ -399,7 +409,7 @@ async function suitePage(site, cov) {
     ['Robot', esc(s.robots.join(', '))],
     ['Modes', modeCount.map(([m, n]) => `${modePill(m)} <span class="dim">${n}</span>`).join(' ')],
     ['Tasks', `${plural(s.tasks, 'task')} · ${int(s.with_video)} with video · ${int(s.with_log)} with logs`],
-    rdLine(s) ? ['Readiness', `<b>${esc(rdLine(s))}</b>`] : null,
+    rdLine(s) ? ['Readiness', `<b>${esc(rdLine(s))}</b>${id === 'behavior-1k' ? '<br>One ready mode per activity is enough. Standard is preferred; Privileged also counts. Oracle readiness requires a scripted pass in a ready mode.' : ''}`] : null,
     ['Subsets', esc(s.subsets.join(' · '))],
     s.h100 ? ['GPU', esc(H100_NOTE)] : null,
     ['Cover', coverTask ? `${esc(KIND[c.kind] || c.kind)} video of <a class="link" href="${esc(taskUrl(coverTask._sp, coverTask))}">${esc(shortTitle(coverTask.title))}</a>` : '<span class="dim">no video yet</span>'],

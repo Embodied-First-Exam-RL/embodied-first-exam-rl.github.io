@@ -119,7 +119,14 @@ def readiness_of(rdn: dict | None, sp: str, name: str, bench: str) -> dict | Non
     if not isinstance(v, dict):
         return None
     # tier (train / dev, lead 12-16): 'own' / 'recorded' / 'carried' for a mode with oracle, else absent
-    return {'task_ready': v['task_ready'] is True, 'oracle_ready': v['oracle_ready'] is True,
+    # BEHAVIOR counts an activity once. A successful oracle must belong to
+    # a ready mode; do not combine proof from two different modes.
+    task_ready, oracle_ready = v['task_ready'] is True, v['oracle_ready'] is True
+    if bench == 'behavior-1k':
+        ready = [x for m, x in v['modes'].items() if m in ('standard', 'privileged') and x.get('ready') is True]
+        task_ready = bool(ready)
+        oracle_ready = any(x.get('oracle') is True for x in ready)
+    return {'task_ready': task_ready, 'oracle_ready': oracle_ready,
             'modes': {m: {'ready': x.get('ready') is True, 'oracle': x.get('oracle') is True,
                           **({'tier': x['tier']} if x.get('oracle') is True and x.get('tier') in ('own', 'recorded', 'carried') else {})}
                       for m, x in sorted(v['modes'].items())}}
