@@ -591,6 +591,10 @@ async function taskPage(site) {
     <div id="detail"><p class="watch-run wait"><span class="spin" aria-hidden="true"></span>Loading the instruction and logs…</p></div>
     <div class="link-list task-steps">${step(prev, 'prev')}<a class="btn small primary" href="${esc(unifiedSuiteUrl(t.bench))}">All tasks of ${esc(benchName(site, t.bench))} <span class="arr">→</span></a>${step(next, 'next')}</div>
   </article>`;
+  if (SUITE === 'behavior-1k' && !t.detail) {
+    $('#detail').remove();
+    return;
+  }
   try {
     const d = await getGz(t.detail);
     $('#detail').innerHTML = `<h3>Instruction <small>(instruction.md, as the agent reads it)</small></h3><pre class="rl-pre">${esc(d.instruction)}</pre>
