@@ -65,17 +65,7 @@ function groupModes(tasks) {
   const g = new Map();
   for (const t of tasks) { const k = `${t.bench}|${baseOf(t.id)}`; if (!g.has(k)) g.set(k, []); g.get(k).push(t); }
   return [...g.values()].map((ms) => {
-    if (ms[0].bench === 'behavior-1k') {
-      // Open a ready mode first, preferring Standard even when only its twin has media.
-      const rank = (t) => {
-        const ready = t.readiness?.modes?.[t.mode]?.ready === true;
-        const held = behaviorEvidence(t)?.held.includes(t.mode);
-        return (ready ? (held ? 3 : 0) : 6) + MODES.indexOf(t.mode);
-      };
-      ms.sort((a, b) => rank(a) - rank(b));
-    } else {
-      ms.sort((a, b) => (!!mediaOf(b._sp, b) - !!mediaOf(a._sp, a)) || MODES.indexOf(a.mode) - MODES.indexOf(b.mode));
-    }
+    ms.sort((a, b) => (!!mediaOf(b._sp, b) - !!mediaOf(a._sp, a)) || MODES.indexOf(a.mode) - MODES.indexOf(b.mode));
     return Object.assign(Object.create(ms[0]), { rep: ms[0], members: ms });
   });
 }
@@ -121,7 +111,7 @@ function mergeSuites(site, cov) {
   return [...map.values()].map((u) => ({
     ...u,
     robots: [...u.robots],
-    subsets: [...u.subsets],
+    subsets: [...u.subsets].map(catalogLabel),
     sims: [...u.sims],
     coverSp: u.coverSp || u.buckets[0] || 'train',
   }));
@@ -135,15 +125,15 @@ const benchSeeds = (b) => {
   const v = SEEDS?.benches?.[b];
   return v && Number.isFinite(v.seeds_ready) ? v.seeds_ready : null;
 };
-const behaviorEvidence = (t) => t.bench === 'behavior-1k' ? SEEDS?.benches?.[t.bench]?.activities?.[t.family] : null;
 const taskSeeds = (t) => {
   if (!t) return null;
-  if (t.bench !== 'behavior-1k' && Array.isArray(t.seeds) && t.seeds.length) return t.seeds.length;
+  if (Array.isArray(t.seeds) && t.seeds.length) return t.seeds.length;
   const k = `${t.bench}/${baseOf(t.id)}`;
   const v = SEEDS?.tasks?.[k];
   return Number.isFinite(v) ? v : null;
 };
 function mediaOf(sp, t) {
+  if (t?.bench === 'behavior-1k') return null;
   const m = t?.media;
   if (!m || !KIND[m.kind] || m.model || !m.video || !m.poster) return null;
   const h = HF?.tasks?.[sp]?.[t.id];
@@ -163,6 +153,7 @@ function opusOf(sp, t) {
   return { verdict: r.verdict === 'success' ? 'success' : 'fail', label: r.label, name, videoUrl: HF.base + h.video, posterUrl: HF.base + h.poster };
 }
 function coverOf(cov, sp, b) {
+  if (b === 'behavior-1k') return null;
   const c = cov?.covers?.[sp]?.[b];
   if (!c || !KIND[c.kind] || c.model || !c.img || !c.video) return null;
   const h = HF?.covers?.[sp]?.[b], v = HF?.tasks?.[sp]?.[c.task];
@@ -177,7 +168,7 @@ function chrome() {
   const on = PAGE === 'suites' || PAGE === 'home' || PAGE === 'suite' || PAGE === 'tasks';
   if (nav) nav.outerHTML = `<nav class="nav always" aria-label="Sections">
       <a class="wordmark" href="${url()}"><span class="mark" aria-hidden="true">${markSvg()}</span>EFE-RL Tasks</a>
-      <div class="nav-links"><a href="${url('suites/')}"${on ? ' class="active"' : ''}>Suites</a><a href="${url('mj4-pool/')}"${PAGE === 'mj4-pool' ? ' class="active"' : ''}>MuJoCo 4 Pool</a><a href="${url('suites/')}#about">About</a><a href="${url('robo_rsi/')}"${PAGE === 'robo_rsi' ? ' class="active"' : ''}>${esc(ROBO_RSI_TITLE)}</a></div>
+      <div class="nav-links"><a href="${url('suites/')}"${on ? ' class="active"' : ''}>Suites</a><a href="${url('readiness/')}">Readiness</a><a href="${url('mj4-pool/')}"${PAGE === 'mj4-pool' ? ' class="active"' : ''}>MuJoCo 4 Pool</a><a href="${url('suites/')}#about">About</a><a href="${url('robo_rsi/')}"${PAGE === 'robo_rsi' ? ' class="active"' : ''}>${esc(ROBO_RSI_TITLE)}</a></div>
       <button class="icon-btn menu-btn" id="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">${MENU}</button>
       <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between day and night">${MOON}${SUN}</button>
     </nav>`;
@@ -220,7 +211,8 @@ function footer(site) {
 
 /* --------------------------------------------------------------------------------------------- shared pieces */
 
-const bench = (site, b) => site.benches?.[b] || {};
+const catalogLabel = text => String(text || '').replace(/efe-train/gi, 'EFE-RL').replace(/primary test/gi, 'primary').replace(/tasks that test/gi, 'tasks that assess');
+const bench = (site, b) => { const row = site.benches?.[b] || {}; return { ...row, blurb: catalogLabel(row.blurb) }; };
 const benchName = (site, b) => bench(site, b).name || b;
 const benchCode = (site, b) => bench(site, b).code || b.slice(0, 3).toUpperCase();
 const codeMark = (site, b) => `<span class="code-mark" title="${esc(benchName(site, b))}">${esc(benchCode(site, b))}</span>`;
@@ -255,7 +247,7 @@ function simOf(site, b, sims) {
 }
 
 const RD_TASK_TITLE = 'Task ready: every mode of this task (standard and privileged; realtime where it has one) is ready';
-const RD_ORACLE_TITLE = 'Oracle ready: every mode of this task has its own oracle (a scripted solution that passes the verifier)';
+const RD_ORACLE_TITLE = 'Oracle ready: at least one confirmed solve on the final version, with the verdict verified by replay.';
 const RD_SEED_TITLE = 'Seeds ready: verified initial states / samples available for this task (canonical start + validated diverse seeds)';
 function rdModes(t) {
   const r = t?.readiness;
@@ -265,55 +257,52 @@ function readyPills(t) {
   const r = t?.readiness, ms = rdModes(t);
   if (!ms.length) return '';
   const miss = ms.filter((m) => r.modes[m].ready !== true);
-  const behavior = t.bench === 'behavior-1k';
-  const taskTitle = behavior ? 'One ready mode is enough. Standard is preferred; Privileged also counts.' : RD_TASK_TITLE;
-  const oracleTitle = behavior ? 'A scripted solution must pass the verifier in at least one ready mode.' : RD_ORACLE_TITLE;
-  const passed = ms.filter((m) => r.modes[m].ready === true);
-  const tr = r.task_ready === true ? `<span class="pill ok rd" title="${esc(taskTitle)}">task ready ✓${behavior ? ` · ${esc(passed.join(' + '))}` : ''}</span>`
-    : `<span class="pill fail rd" title="${esc(taskTitle)}">task ready ✗${miss.length ? ` · ${esc(miss.join(', '))} not ready` : ''}</span>`;
-  const or = `<span class="pill ${r.oracle_ready === true ? 'ok' : 'fail'} rd" title="${esc(oracleTitle)}">oracle ready ${r.oracle_ready === true ? '✓' : '✗'} · ${ms.map((m) => `${esc(m)} ${r.modes[m].oracle === true ? '✓' : '✗'}`).join(' · ')}</span>`;
+  const tr = r.task_ready === true ? `<span class="pill ok rd" title="${esc(RD_TASK_TITLE)}">task ready ✓</span>`
+    : `<span class="pill fail rd" title="${esc(RD_TASK_TITLE)}">task ready ✗${miss.length ? ` · ${esc(miss.join(', '))} not ready` : ''}</span>`;
+  const or = `<span class="pill ${r.oracle_ready === true ? 'ok' : 'fail'} rd" title="${esc(RD_ORACLE_TITLE)}">oracle ready ${r.oracle_ready === true ? '✓' : '✗'} · ${ms.map((m) => `${esc(m)} ${r.modes[m].oracle === true ? '✓' : '✗'}`).join(' · ')}</span>`;
   const ns = taskSeeds(t);
-  const seedTitle = behavior ? SEEDS?.benches?.[t.bench]?.note : RD_SEED_TITLE;
-  const sr = ns !== null ? `<span class="pill ${ns > 0 ? 'ok' : 'fail'} rd" title="${esc(seedTitle)}">${plural(ns, 'seed')} ready</span>` : '';
-  const ev = behaviorEvidence(t);
-  const hold = ev?.held.length ? `<span class="pill fail rd">${esc(ev.held.join(' + '))} evaluation on hold</span>` : '';
-  const smoke = ev?.smoke ? '<span class="pill rd" title="Historical render, 300 steps and negative no-op; not proof of success">default start smoke-tested</span>' : '';
-  return tr + or + sr + smoke + hold;
+  const sr = ns !== null ? `<span class="pill ${ns > 0 ? 'ok' : 'fail'} rd" title="${esc(RD_SEED_TITLE)}">${plural(ns, 'seed')} ready</span>` : '';
+  return tr + or + sr;
 }
 const CARRIED = 'carried over from an earlier version with identical physics';
 const rdLine = (x, overrideSeeds = null) => {
   const r = x?.readiness;
   if (!r || !Number.isFinite(r.tasks) || r.labelled <= 0) return '';
   const ns = overrideSeeds !== null ? overrideSeeds : (x?.id ? benchSeeds(x.id) : null);
-  const evidence = x?.id === 'behavior-1k' ? SEEDS?.benches?.[x.id] : null;
-  const checks = Number.isFinite(evidence?.smoke_starts) ? ` · ${int(evidence.smoke_starts)} default starts smoke-tested · ${int(evidence.unheld_tasks)} tasks with a ready mode off hold` : '';
-  const sPart = ns !== null ? `, ${plural(ns, 'seed')} ${x?.id ? 'ready' : 'reported by suites'}${checks}` : '';
+  const sPart = ns !== null ? `, ${plural(ns, 'seed')} ${x?.id ? 'ready' : 'reported by suites'}` : '';
   return `${int(r.task_ready)}/${int(r.tasks)} tasks ready, ${int(r.oracle_ready)}/${int(r.tasks)} oracle ready${sPart}${r.oracle_carried > 0 ? ` (${int(r.oracle_carried)} ${CARRIED})` : ''}${r.labelled < r.tasks ? ` (${int(r.tasks - r.labelled)} not labelled)` : ''}`;
 };
 const robotsLine = (rs) => (rs.length > 1 ? `${rs[0]} and ${rs.length - 1} more` : rs[0] || '');
 const nameTag = (b, sim) => (b === 'sirua-tb' ? '<span class="name-tag"><i aria-hidden="true">✦</i>task builder</span>' : sim.port ? '<span class="name-tag port"><i aria-hidden="true">✦</i>MuJoCo 4 port</span>' : '');
 
-function behaviorPanel(s, tasks = null) {
-  if (s?.id !== 'behavior-1k') return '';
-  const r = s.readiness, e = SEEDS?.benches?.[s.id];
-  if (!r?.tasks || !Number.isFinite(e?.smoke_starts)) return '';
-  const metrics = [['Task ready', `${int(r.task_ready)}/${int(r.tasks)}`],
-    ['Oracle ready', `${int(r.oracle_ready)}/${int(r.tasks)}`], ['Seed ready', int(e.seeds_ready)]];
-  const detail = tasks && groupModes(tasks);
-  const byMode = (m) => detail.filter((g) => g.rep.readiness?.modes?.[m]?.ready === true).length;
-  const examples = detail?.filter((g) => taskSeeds(g.rep) > 0).map(({ rep: t }) =>
-    `<a class="link" href="${esc(taskUrl(t._sp, t))}">${esc(shortTitle(t.title))}</a>`);
-  const both = detail && byMode('standard') + byMode('privileged') - r.task_ready;
-  return `<section class="behavior-status" id="behavior-readiness" aria-label="BEHAVIOR-1K readiness">
-    <div class="behavior-label">${detail ? 'Activity readiness' : `<a class="link" href="${esc(unifiedSuiteUrl(s.id))}">BEHAVIOR-1K ↗</a>`}</div>
-    <dl>${metrics.map(([label, count]) => `<div><dt>${label}</dt><dd>${count}</dd></div>`).join('')}</dl>
-    <p>${detail ? `${int(both)} activities are ready in both modes, ${int(byMode('standard') - both)} in Standard only and ${int(byMode('privileged') - both)} in Privileged only. ` : ''}Each activity counts once. One ready mode is enough; Standard is preferred.</p>
-    <p>${int(e.smoke_starts)} default starts passed the 300-step smoke check. ${int(e.unheld_tasks)} activities have a ready mode available for evaluation. Only a scripted success with a negative no-op check counts toward seed readiness.${examples?.length ? ` Verified: ${examples.join(', ')}.` : ''}</p>
-    ${detail ? `<p>${int(r.tasks - r.task_ready)} activities still need a ready mode. A smoke check confirms that the scene runs, not that the robot can solve the task.</p>` : ''}
-  </section>`;
+// Only approved names are rendered here. Old task links use the same route, without fetching task details or media.
+async function behaviorPage() {
+  document.title = 'BEHAVIOR-1K · EFE-RL Tasks';
+  app().innerHTML = `<header class="page-head activity-head">
+    ${crumbs([['Suites', url('suites/')], ['BEHAVIOR-1K']])}
+    <h1>BEHAVIOR-1K</h1>
+    <p class="lede"><a class="link readiness-link" href="${url('readiness/')}">See which tasks and starting scenes are ready →</a></p>
+  </header><section class="section tight" id="activity-list"></section>`;
+  const response = await fetch(url('data/readiness-tasks.json'), {cache: 'no-cache'});
+  if (!response.ok) return;
+  const names = (await response.json()).tasks.filter(t => t.suite === 'BEHAVIOR-1K').map(t => t.task).sort((a,b) => a.localeCompare(b));
+  $('#activity-list').innerHTML = `<div class="activity-bar"><h2>Activities <small id="activity-count" aria-live="polite"></small></h2>
+    <input id="activity-search" class="rl-search" type="search" placeholder="Find an activity" aria-label="Find an activity"></div><ol id="activity-names"></ol>`;
+  const normalize = name => name.toLowerCase().replace(/[ _-]+/g, ' ').trim();
+  const draw = () => {
+    const q = normalize($('#activity-search').value);
+    const hits = names.filter(name => normalize(name).includes(q));
+    $('#activity-count').textContent = q ? `${hits.length} of ${names.length}` : int(names.length);
+    $('#activity-names').innerHTML = hits.map(name => `<li>${esc(name.replaceAll('_', ' ').replace(/^./, c => c.toUpperCase()))}</li>`).join('');
+  };
+  $('#activity-search').addEventListener('input', draw);
+  draw();
 }
 
 function suiteCard(site, cov, s, o = {}) {
+  if (s.id === 'behavior-1k') return `<div class="suite-card activity-card"><div class="body">
+    <h4><a href="${esc(unifiedSuiteUrl(s.id))}">BEHAVIOR-1K ↗</a></h4>
+    <p><a class="link readiness-link" href="${url('readiness/')}">Current task and seed readiness →</a></p></div></div>`;
   const c = coverOf(cov, s.coverSp, s.id);
   const sim = simOf(site, s.id, s.sims || []);
   const b = bench(site, s.id);
@@ -402,12 +391,12 @@ function suitesPage(site, cov) {
     oracle_carried: acc.oracle_carried + s.readiness.oracle_carried,
   }), { tasks: 0, labelled: 0, task_ready: 0, oracle_ready: 0, oracle_carried: 0 });
   const totalSeeds = Number.isFinite(SEEDS?.total_seeds_ready) ? SEEDS.total_seeds_ready : null;
-  $('#home-lede').textContent = `Unified pool of ${int(unified.length)} robot benchmarks (${int(totalTasks)} tasks${totalSeeds !== null ? `, ${int(totalSeeds)} seeds reported by suites` : ''}, no train/dev/test split): Embodied First Exam tasks, CPU MuJoCo 4 ports, Newton ports, and EFE-RL's task builder. Open a suite for its tasks, and a task for its instruction, scripted-oracle video and run logs.`;
+  $('#home-lede').textContent = `Browse ${int(unified.length)} robot benchmarks. The catalog below is a snapshot from Dec 28, 2026. See the readiness page for the latest task and starting scene checks.`;
   headWall(site, cov);
   $('#chips').innerHTML = `<a class="chip" href="#all-suites">All suites · ${int(unified.length)}</a><a class="chip" href="${url('mj4-pool/')}">MuJoCo 4 Expansion ↗</a><a class="chip" href="#about">About</a>`;
-  $('#suites').innerHTML = `${behaviorPanel(unified.find((s) => s.id === 'behavior-1k'))}<div class="suite-group" id="all-suites">
-    <h3 class="sg-head">All benchmark suites<small>${plural(unified.length, 'suite')} · ${plural(totalTasks, 'task')}${rdLine({ readiness: totalRd }, totalSeeds) ? ` · ${esc(rdLine({ readiness: totalRd }, totalSeeds))}` : ''}</small></h3>
-    <p class="sg-note">All benchmarks are presented in a single unified pool without train, dev, or test partitions. Admission bar: runnable on CPU + H100/B200 compute GPUs (no RT-core dependency).</p>
+  $('#suites').innerHTML = `<div class="suite-group" id="all-suites">
+    <h3 class="sg-head">All benchmark suites<small>Dec 28, 2026 · ${plural(unified.length, 'suite')} · ${plural(totalTasks, 'task')}${rdLine({ readiness: totalRd }, totalSeeds) ? ` · ${esc(rdLine({ readiness: totalRd }, totalSeeds))}` : ''}</small></h3>
+    <p class="sg-note">Tasks run on CPUs or H100/B200 compute GPUs without requiring RT cores.</p>
     <div class="suite-grid">${unified.map((s) => suiteCard(site, cov, s)).join('')}</div></div>`;
   hoverPlay($$('.suite-card'));
   if (site.prototype) $('#proto')?.removeAttribute('hidden');
@@ -419,6 +408,7 @@ async function legacyRedirect(site) {
   const sp = Q.get('split') || (DATA_BUCKETS.includes(SEGS[0]) ? SEGS[0] : '');
   const id = Q.get('id') || Q.get('suite') || (sp === SEGS[0] ? SEGS[1] : '') || '';
   const task = Q.get('task') || (sp === SEGS[0] ? SEGS.slice(2).join('/') : '') || '';
+  if (id === 'behavior-1k' || /^(?:efe-rl-)?behavior-/.test(task)) { location.replace(unifiedSuiteUrl('behavior-1k')); return; }
   if (task && sp) {
     const t = (await getJSON(`data/tasks-${sp}.json`).catch(() => [])).find((x) => x.id === task);
     if (t) { location.replace(taskUrl(sp, t)); return; }
@@ -446,7 +436,7 @@ async function suitePage(site, cov) {
     ['Robot', esc(s.robots.join(', '))],
     ['Modes', modeCount.map(([m, n]) => `${modePill(m)} <span class="dim">${n}</span>`).join(' ')],
     ['Tasks', `${plural(s.tasks, 'task')} · ${int(s.with_video)} with video · ${int(s.with_log)} with logs`],
-    rdLine(s) ? ['Readiness', `<b>${esc(rdLine(s))}</b>${id === 'behavior-1k' ? '<br>One ready mode per activity is enough. Standard is preferred; Privileged also counts. Oracle readiness requires a scripted pass in a ready mode.' : ''}`] : null,
+    rdLine(s) ? ['Readiness', `<b>${esc(rdLine(s))}</b>`] : null,
     ['Subsets', esc(s.subsets.join(' · '))],
     s.h100 ? ['GPU', esc(H100_NOTE)] : null,
     ['Cover', coverTask ? `${esc(KIND[c.kind] || c.kind)} video of <a class="link" href="${esc(taskUrl(coverTask._sp, coverTask))}">${esc(shortTitle(coverTask.title))}</a>` : '<span class="dim">no video yet</span>'],
@@ -458,7 +448,6 @@ async function suitePage(site, cov) {
       <h1 style="margin:10px 0 0;font:800 clamp(40px,5.6vw,76px)/.95 var(--display);letter-spacing:-.035em">${esc(benchName(site, id))}</h1>
       <p class="lead" style="margin:16px 0 0;font-size:18px;color:var(--ink-2)">${esc(b.blurb || '')}</p>
       <p class="desc">${nameTag(id, sim)}${h100Tag(s.h100)} ${plural(s.tasks, 'task')} of ${esc(benchName(site, id))} in the unified pool: ${esc(s.subsets.join('; '))}. Each task runs in ${modeCount.length === 1 ? `one mode, ${esc(modeCount[0][0])}` : `the modes ${esc(modeCount.map(([m]) => m).join(', '))}`}; its page shows its instruction, its facts and, where one is on record, a video and the logs of its reference run.</p>
-      ${behaviorPanel(s, tasks)}
       ${hfLink ? `<div class="link-list">${hfLink}</div>` : ''}
     </div><div>
       <div class="cover frame">${c ? `<video src="${esc(c.videoUrl)}" poster="${esc(c.imgUrl)}" muted loop${STILL ? ' controls' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, id))}"></video>` : placeholder(benchCode(site, id))}</div>
@@ -473,7 +462,7 @@ function taskCard(site, spId, g, extra = '') {
   const t = g.rep, sp = t._sp || spId, m = mediaOf(sp, t);
   return `<a class="task-card" href="${esc(taskUrl(sp, t))}">
     <div class="media">${m ? `${img(m.posterUrl, benchCode(site, t.bench))}<video muted loop playsinline preload="none" data-src="${esc(m.videoUrl)}" aria-hidden="true"></video><span class="watch-mark k-${esc(m.kind)}">▶ ${esc(KIND[m.kind])}</span>` : placeholder('', 'no video yet')}${codeMark(site, t.bench)}${t.h100 ? '<span class="core-mark h100" title="' + esc(H100_NOTE + (t.h100_via === 'twin' ? ' Verified via its standard twin.' : '')) + '">H100</span>' : ''}</div>
-    <div class="body"><h4 title="${esc(t.title)}">${esc(shortTitle(t.title))}</h4><p class="t-sentence">${esc(t.sentence)}</p>
+    <div class="body"><h4 title="${esc(shortTitle(t.title))}">${esc(shortTitle(t.title))}</h4><p class="t-sentence">${esc(t.sentence)}</p>
       <div class="t-pills">${readyPills(g.members.find((x) => x.readiness) || t)}${g.members.length > 1 ? `<span class="pill" title="Modes available">${modesLine(g.members)}</span>` : modePill(t.mode)}${Array.isArray(t.badges) ? badgePills(t) : (t.nop_pending === true ? '<span class="pill fail" title="Validation incomplete: the no-op (do-nothing) check is still pending">nop pending</span>' : '')}${t.has_log ? '<span class="pill log">log</span>' : ''}${rolloutOf(sp, t) ? `<span class="pill base" title="${esc(BASE_LABEL)}">base: ${rolloutOf(sp, t).verdict}</span>` : ''}${t.variant_of ? '<span class="pill dash">variant</span>' : ''}${extra}</div></div></a>`;
 }
 
@@ -490,7 +479,7 @@ function taskGrid(site, modeDirs) {
   tb.innerHTML = `<input class="rl-search" type="search" placeholder="Search ${plural(tasks.length, 'task')}: title, instruction, robot" value="${esc(state.q)}" data-f="q" aria-label="Search the tasks">
     ${modes.length > 1 ? seg('mode', 'Mode', [['', `All · ${tasks.length}`], ...modes.map((m) => [m, `${m} · ${tasks.filter((t) => t.members.some((x) => x.mode === m)).length}`])]) : ''}
     ${nVid && nVid < tasks.length ? seg('video', 'Video', [['', 'Any'], ['1', `Video · ${nVid}`], ['0', `None · ${tasks.length - nVid}`]]) : ''}
-    ${subsets.length > 1 ? `<select class="lb-select" data-f="subset" aria-label="Subset"><option value="">All subsets</option>${subsets.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>` : ''}
+    ${subsets.length > 1 ? `<select class="lb-select" data-f="subset" aria-label="Subset"><option value="">All subsets</option>${subsets.map((x) => `<option value="${esc(x)}">${esc(catalogLabel(x))}</option>`).join('')}</select>` : ''}
     <span class="tf-note" aria-live="polite"></span>`;
   if (subsets.length > 1) $('select[data-f="subset"]', tb).value = state.subset;
   let typing = 0;
@@ -539,7 +528,7 @@ async function taskPage(site) {
   const index = new Map(all.map((t) => [t.id, t]));
   const t = index.get(TASK);
   if (!t || t.bench !== SUITE) return notFound(`There is no task <code>${esc(TASK)}</code> in ${esc(benchName(site, SUITE))}.`, unifiedSuiteUrl(SUITE));
-  document.title = `${t.title} · ${benchName(site, t.bench)} · EFE-RL Tasks`;
+  document.title = `${shortTitle(t.title)} · ${benchName(site, t.bench)} · EFE-RL Tasks`;
   const link = (id) => { const x = index.get(id); return x ? `<a class="link" href="${esc(taskUrl(SPLIT, x))}"><span class="mono">${esc(id)}</span></a>` : `<span class="mono">${esc(id)}</span>`; };
   const siblings = all.filter((x) => x.bench === SUITE);
   const i = siblings.indexOf(t), prev = siblings[i - 1], next = siblings[i + 1];
@@ -558,13 +547,12 @@ async function taskPage(site) {
       ? MODES.filter((m) => sib.some((x) => x.mode === m)).map((m) => { const x = sib.find((y) => y.mode === m); return x.id === t.id
         ? `<b>${esc(m)} ✓</b>` : `<a class="link" href="${esc(taskUrl(SPLIT, x))}">${esc(m)} ✓</a>`; }).join(' · ') : ''; })()],
     ['Reference solution', esc({ full: 'Full: the oracle solves it', partial: 'Partial: the oracle reaches part of the goal', none: 'None' }[t.oracle] || t.oracle || '')],
-    ['Subset', t.subset_label || t.subset ? `${esc(t.subset_label || '')} <span class="mono dim">(${esc(t.subset || '')})</span>` : ''],
-    ['Family', t.family ? `<span class="mono">${esc(t.family)}</span>` : ''], ['Skill', esc(t.skill || '')],
-    ['Group', t.group ? `<span class="mono">${esc(t.group)}</span>` : ''],
+    ['Subset', esc(catalogLabel(t.subset_label))],
+    ['Family', t.family ? `<span class="mono">${esc(catalogLabel(t.family))}</span>` : ''], ['Skill', esc(t.skill || '')],
+    ['Group', t.group ? `<span class="mono">${esc(catalogLabel(t.group))}</span>` : ''],
     ['Variant of', t.variant_of ? link(t.variant_of) : ''], ['Mode twin', t.twin ? link(t.twin) : ''],
     ['Licence', typeof t.licence === 'string' ? esc(t.licence) : ''],
     ['Seeds', Array.isArray(t.seeds) && t.seeds.length ? `${t.seeds.length} validated seeds: <span class="mono">${esc(t.seeds.join(', '))}</span>` : ''],
-    ['Eval lists', (t.lists || []).map((l) => `<span class="pill">${esc(l)}</span>`).join(' ')],
     ['GPU', t.h100 ? esc(H100_NOTE) + (t.h100_via === 'twin' ? ' Verified via its standard twin (byte-identical instance).' : '') : ''],
     ['Task id', `<span class="mono">${esc(t.id)}</span>`],
   ].filter(([, v]) => v);
@@ -572,7 +560,7 @@ async function taskPage(site) {
   app().innerHTML = `<article class="task-page">
     ${crumbs([['Suites', url('suites/')], [benchName(site, t.bench), unifiedSuiteUrl(t.bench)], [shortTitle(t.title)]])}
     <div class="drawer-top"><span class="label">${codeMark(site, t.bench)} ${esc(benchName(site, t.bench))} · task${t.h100 ? ` <span class="core-mark h100" title="${esc(H100_NOTE)}">runs on H100${t.h100_via === 'twin' ? ' · verified via standard twin' : ''}</span>` : ''}</span></div>
-    <h1 class="task-title">${esc(t.title)}</h1><p class="sentence">${esc(t.sentence)}</p>
+    <h1 class="task-title">${esc(shortTitle(t.title))}</h1><p class="sentence">${esc(t.sentence)}</p>
     <div class="t-pills" style="margin-top:12px">${readyPills(t)}${modePill(t.mode)}${Array.isArray(t.badges) ? badgePills(t) : (t.nop_pending === true ? '<span class="pill fail" title="Validation incomplete: the no-op (do-nothing) check is still pending">nop pending</span>' : '')}${m ? `<span class="pill">${esc(KIND[m.kind])} video</span>` : '<span class="pill">no video yet</span>'}${t.has_log ? '<span class="pill log">run log</span>' : ''}</div>
     ${m ? `<div class="media"><video src="${esc(m.videoUrl)}" poster="${esc(m.posterUrl)}" controls muted loop${STILL ? '' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, t.bench))}"></video></div>
       <p class="vlabel"><b>${esc(KIND[m.kind])}</b>${m.verdict ? ` · verifier: <b>${esc(m.verdict)}</b>` : ''}${esc(sped)} · ${esc(m.label)}${info.src_s && info.x > 1.05 ? ` (${Number(info.src_s)} s shown in ${Number(info.s)} s)` : ''}.${HF?.tree ? ` <a class="link" href="${esc(hfFolder(SPLIT, t.bench))}" target="_blank" rel="noopener">View on Hugging Face ↗</a>` : ''}</p>`
@@ -591,10 +579,6 @@ async function taskPage(site) {
     <div id="detail"><p class="watch-run wait"><span class="spin" aria-hidden="true"></span>Loading the instruction and logs…</p></div>
     <div class="link-list task-steps">${step(prev, 'prev')}<a class="btn small primary" href="${esc(unifiedSuiteUrl(t.bench))}">All tasks of ${esc(benchName(site, t.bench))} <span class="arr">→</span></a>${step(next, 'next')}</div>
   </article>`;
-  if (SUITE === 'behavior-1k' && !t.detail) {
-    $('#detail').remove();
-    return;
-  }
   try {
     const d = await getGz(t.detail);
     $('#detail').innerHTML = `<h3>Instruction <small>(instruction.md, as the agent reads it)</small></h3><pre class="rl-pre">${esc(d.instruction)}</pre>
@@ -659,7 +643,7 @@ async function roboRsiPage(site, cov) {
     Download: <a class="link" href="${esc(url('robo_rsi/manifest.json'))}">manifest.json</a> · <a class="link" href="${esc(url('robo_rsi/tasks.csv'))}">tasks.csv</a></p>`;
   const about = `<section class="section band" id="about"><div class="sec-head"><div class="sec-title"><h2>About this set</h2></div></div><div class="rl-prose">
       <p><b>Task ready</b>: every mode of the task (standard and privileged, and realtime where it has one) has a live form, not stale and not on hold, on MuJoCo 4.0.1 or Newton.</p>
-      <p><b>Oracle ready</b>: every mode's ready form has its own oracle, a scripted solution that gets reward 1 on that form.</p>
+      <p><b>Oracle ready</b>: one confirmed solve on the final version, with the verdict verified by replay. A Standard-mode model session, a script or an official human demonstration in the original engine can qualify.</p>
       <p>${esc(man.verified || '')}</p></div></section>`;
   const id = Q.get('suite') || '';
   if (!id) {
@@ -731,6 +715,11 @@ async function missingPage(site) {
 (async () => {
   chrome();
   try {
+    if ((PAGE === 'suite' || PAGE === 'tasks') && SUITE === 'behavior-1k') {
+      if (PAGE === 'tasks') setUrl(unifiedSuiteUrl(SUITE));
+      await behaviorPage();
+      return;
+    }
     const [site, cov, hf, seeds] = await Promise.all([getJSON('data/site.json'), getJSON('data/covers.json').catch(() => ({})), getJSON('data/hf_media.json').catch(() => null), getJSON('data/seeds.json').catch(() => null)]);
     HF = hf;
     SEEDS = seeds;

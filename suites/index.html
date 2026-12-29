@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="../assets/exam.css?v=bab254bf">
-<link rel="stylesheet" href="../assets/rl.css?v=20261229r1">
+<link rel="stylesheet" href="../assets/rl.css?v=20261229r2">
 <script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('rl-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
-<script type="module" src="../assets/rl.js?v=20261228b1"></script>
+<script type="module" src="../assets/rl.js?v=20261229r2"></script>
 </head>
 <body data-page="suites">
 <div id="nav"></div>
@@ -26,15 +26,16 @@
     <p class="rl-note" id="proto" hidden>Prototype build: only some tasks are shown.</p>
   </header>
   <section class="section tight">
+    <p class="rl-note"><a href="../readiness/"><b>What is ready now, task by task</b></a>.</p>
     <div class="filters chips" id="chips"></div>
     <div id="suites"></div>
   </section>
   <section class="section band" id="about">
     <div class="sec-head"><div class="sec-title"><h2>About the unified pool</h2></div></div>
     <div class="rl-prose">
-      <p>EFE-RL presents all benchmarks in a <b>single unified pool</b> without dividing suites into train, dev, or test partitions. The admission bar is simple: tasks must run on <b>CPU + H100/B200 compute GPUs</b> with no RTX / RT-core dependency.</p>
+      <p>EFE-RL presents all benchmarks in a <b>single unified pool</b>. Tasks must run on <b>CPU + H100/B200 compute GPUs</b> with no RTX / RT-core dependency.</p>
       <p>Existing MuJoCo tasks remain on their original MuJoCo engine without upgrading to MuJoCo 4; upstream Isaac Sim / RTX-only benchmarks (such as RoboDojo and RoboLab-120) are ported to pure-CPU MuJoCo 4.0.1 or Newton.</p>
-      <p>Each task's video is a <b>scripted-oracle</b> run: the reference solution, replayed by a verifier-passed oracle trial of the task's current version. Run logs (verifier verdict and output, oracle output, sim API calls) are shown with it. No model rollouts, no results of any trained checkpoint and no scores are shown.</p>
+      <p>When available, videos and logs illustrate a task. A video alone does not establish a confirmed solve. BEHAVIOR-1K lists activity names and counts only.</p>
       <p>Videos are short web copies (H.264, at most 720p, never upscaled, and 20 s; longer runs are sped up and say so), served from a public Hugging Face dataset.</p>
     </div>
   </section>

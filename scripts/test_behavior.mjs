@@ -1,34 +1,47 @@
-// Check the rendered home, suite and task summaries against per-mode data.
-// Run with `node scripts/test_behavior.mjs` at the site root.
+// Run from the site root: node scripts/test_behavior.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const read = p => fs.readFileSync(p, 'utf8');
-const load = f => JSON.parse(read(`data/${f}.json`));
+const load = name => JSON.parse(read(`data/${name}.json`));
 const src = read('assets/rl.js');
 const make = new Function('document', 'location', 'matchMedia', 'fetch', 'innerWidth',
-  src.slice(0, src.indexOf('/* ----', src.indexOf('async function missingPage'))).replaceAll('import.meta.url', JSON.stringify('https://example.org/assets/rl.js?v=20261228b1')) +
-  `;return {groupModes, readyPills, suitePage, suitesPage, useSeeds(x) { SEEDS=x }};`);
+  src.slice(0, src.indexOf('/* ----', src.indexOf('async function missingPage')))
+    .replaceAll('import.meta.url', JSON.stringify('https://example.org/assets/rl.js')) +
+  `;return { behaviorPage, suitesPage, coverOf, mediaOf, useSeeds(x) { SEEDS = x; } };`);
 const nodes = {};
-const node = k => nodes[k] ??= {dataset:{},addEventListener(){},querySelector:node,querySelectorAll:()=>[],removeAttribute(){},classList:{toggle(){}}};
-const doc = {body:{dataset:{page:'suite'}},querySelector:node,querySelectorAll:()=>[]};
-const lib = make(doc, new URL('https://example.org/suite/?id=behavior-1k'),()=>({matches:false}),async path=>{
-  assert.match(path,/^\/data\/tasks-(dev|test)\.json\?v=20261228b1$/);
-  return {ok:true,json:async()=>JSON.parse(read(path.slice(1).split('?')[0]))};
-},390);
-const seed=load('seeds'),site=load('site'),covers=load('covers');lib.useSeeds(seed);
-const tasks=['dev','test'].flatMap(b=>load(`tasks-${b}`)).filter(t=>t.bench==='behavior-1k');
-const g=lib.groupModes(tasks);assert.equal(g.length,72);
-for(const x of g){const m=Object.values(x.rep.readiness.modes);assert.equal(x.rep.readiness.task_ready,m.some(v=>v.ready));assert.equal(x.rep.readiness.oracle_ready,m.some(v=>v.ready && v.oracle));}
-const count=s=>g.filter(x=>lib.readyPills(x.rep).includes(s)).length;
-assert.equal(count('task ready ✓'),37);assert.equal(count('oracle ready ✓'),1);assert.equal(count('1 seed ready'),1);assert.equal(count('smoke-tested'),37);assert.equal(count('on hold'),14);
-assert.equal(g.find(x=>x.family==='can_meat').rep.mode,'privileged');
-assert.equal(g.find(x=>x.family==='assembling_gift_baskets').rep.mode,'standard');
-lib.suitesPage(site,covers);await lib.suitePage(site,covers);
-for (const k of ['#suites','#app']) {
- const html=node(k).innerHTML;
- for(const value of ['Task ready</dt><dd>37/72','Oracle ready</dt><dd>1/72','Seed ready</dt><dd>1','37 default starts','33 activities'])assert.ok(html.includes(value),k+' missing '+value);
+const node = k => nodes[k] ??= {value: '', dataset: {}, addEventListener(event, fn) { this[event] = fn; },
+  querySelector: node, querySelectorAll: () => [], removeAttribute() {}, classList: {toggle() {}}};
+const doc = {body: {dataset: {page: 'suite'}}, querySelector: node, querySelectorAll: () => []};
+const snapshot = load('readiness-tasks');
+const lib = make(doc, new URL('https://example.org/suite/?id=behavior-1k'), () => ({matches: false}), async path => {
+  assert.equal(path, '/data/readiness-tasks.json');
+  return {ok: true, json: async () => snapshot};
+}, 390);
+const B = 'behavior-1k';
+const activities = snapshot.tasks.filter(t => t.suite === 'BEHAVIOR-1K').map(t => t.task);
+assert.equal(activities.length, new Set(activities).size);
+assert.equal(activities.length, snapshot.summary['BEHAVIOR-1K'].tasks);
+const manifest = load('hf_media'), covers = load('covers');
+for (const bucket of ['train','dev','test']) {
+  assert(!covers.covers[bucket]?.[B] && !manifest.covers[bucket]?.[B]);
+  for (const t of load(`tasks-${bucket}`).filter(t => t.bench === B)) {
+    assert(activities.includes(t.family));
+    assert(!t.media && !t.detail && !t.has_log && !manifest.tasks[bucket]?.[t.id]);
+    assert(!fs.existsSync(`data/detail/${bucket}/${t.id}.json.gz`));
+  }
 }
-assert.ok(node('#suites').innerHTML.includes('href="/suite/?id=behavior-1k"'));
-assert.ok(node('#app').innerHTML.includes('27 activities are ready in both modes, 4 in Standard only and 6 in Privileged only'));
-assert.ok(node('#app').innerHTML.includes('picking-up-trash-i00-newton-privileged'));
-console.log('Home, suite, 72 activities, readiness evidence and mode preference passed.');
+lib.useSeeds(load('seeds'));
+lib.suitesPage(load('site'), covers);
+await lib.behaviorPage();
+const home = node('#suites').innerHTML, suite = node('#app').innerHTML;
+for (const html of [home, suite]) {
+  assert.match(html, /href="\/readiness\/"/);
+  assert.doesNotMatch(html, /37\/72|1\/72|scripted pass|59 with video|behavior-status/);
+}
+assert.match(home, /Dec 28, 2026/);
+assert.doesNotMatch(suite, /<img|<video|huggingface|\.json\.gz|tasks\/\?task=/i);
+assert.equal((node('#activity-names').innerHTML.match(/<li>/g) || []).length, activities.length);
+node('#activity-search').value = 'wash dog toys';
+node('#activity-search').input();
+assert.equal(node('#activity-names').innerHTML, '<li>Wash dog toys</li>');
+console.log(`Verified ${activities.length} activity names, historical catalog, readiness links, search and media exclusion.`);
