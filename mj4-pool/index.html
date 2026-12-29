@@ -20,7 +20,7 @@
   <header class="page-head">
     <p class="kicker">EFE-RL · Unified Pool Expansion</p>
     <h1>MuJoCo 4 &amp; Stage-2 Diverse Seeds</h1>
-    <p class="lede">Unified task and seed pool (~29,600+ verified seeds ready, no train/dev/test splits) aligned with the full RUA Leaderboard plus Stage-2 6-axis multi-dimensional diverse seeds. Admission bar: runnable on CPU + H100/B200 compute GPUs with no RTX / RT-core dependency. Scripted-oracle videos only; no model rollouts.</p>
+    <p class="lede">Unified task and seed pool. The table distinguishes catalogued starts from verified runs; counts from different evidence levels should not be added together. Admission bar: runnable on CPU + H100/B200 compute GPUs with no RTX / RT-core dependency. Scripted-oracle videos only; no model rollouts.</p>
   </header>
 
   <section class="section">
@@ -39,7 +39,7 @@
         <tr><td><b>ABC-Sim (Stage-2)</b></td><td>MuJoCo 4.0.1 (CPU)</td><td>29</td><td>1,450</td><td>6-axis simultaneous perturbation (13.72 cm XY spread, 100% retained scripted-oracle pass)</td></tr>
         <tr><td><b>RoboUniverse (Stage-2)</b></td><td>MuJoCo 4.0.1 (CPU)</td><td>19</td><td>950</td><td>6-axis simultaneous perturbation (14.81 cm XY spread, 100% retained scripted-oracle pass)</td></tr>
         <tr><td><b>RoboARC</b></td><td>MuJoCo 3.14 Raster + MJ4</td><td>68 instances (155 Std)</td><td>—</td><td>96 non-stale CPU/H100 raster &amp; MJ4 forms cataloged; 58 Nyx RT-core-only excluded</td></tr>
-        <tr><td><b>BEHAVIOR-1K</b></td><td>Newton / MuJoCo-Warp</td><td>64 existing (+26 audited)</td><td>—</td><td>64 Newton entries cataloged; 26 remaining audited (5 spatial candidates, 21 semantic blockers)</td></tr>
+        <tr><td><a class="link" href="../suite/?id=behavior-1k"><b>BEHAVIOR-1K</b></a></td><td>Newton / MuJoCo-Warp</td><td>37/72 ready</td><td>1 ready</td><td>1/72 oracle ready. One ready mode per activity is enough. 37 default starts passed smoke checks; 33 activities have a ready mode available for evaluation.</td></tr>
       </tbody>
     </table>
   </section>

@@ -38,7 +38,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const int = (n) => Number(n || 0).toLocaleString('en-US');
 const url = (p) => BASE + (p || '');
 const plural = (n, w) => `${int(n)} ${w}${n === 1 ? '' : 's'}`;
-const getJSON = async (p) => { const r = await fetch(url(p)); if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`); return r.json(); };
+const dataVersion = new URL(import.meta.url).searchParams.get('v');
+const getJSON = async (p) => {
+  const path = dataVersion && /^data\/(site|seeds|tasks-\w+)\.json$/.test(p) ? `${p}?v=${encodeURIComponent(dataVersion)}` : p;
+  const r = await fetch(url(path));
+  if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
+  return r.json();
+};
 async function getGz(p) {
   if (!p) throw new Error('no details for this task');
   const r = await fetch(url(p));
@@ -267,7 +273,8 @@ function readyPills(t) {
     : `<span class="pill fail rd" title="${esc(taskTitle)}">task ready ✗${miss.length ? ` · ${esc(miss.join(', '))} not ready` : ''}</span>`;
   const or = `<span class="pill ${r.oracle_ready === true ? 'ok' : 'fail'} rd" title="${esc(oracleTitle)}">oracle ready ${r.oracle_ready === true ? '✓' : '✗'} · ${ms.map((m) => `${esc(m)} ${r.modes[m].oracle === true ? '✓' : '✗'}`).join(' · ')}</span>`;
   const ns = taskSeeds(t);
-  const sr = ns !== null ? `<span class="pill ${ns > 0 ? 'ok' : 'fail'} rd" title="${esc(RD_SEED_TITLE)}">${plural(ns, 'seed')} ready</span>` : '';
+  const seedTitle = behavior ? SEEDS?.benches?.[t.bench]?.note : RD_SEED_TITLE;
+  const sr = ns !== null ? `<span class="pill ${ns > 0 ? 'ok' : 'fail'} rd" title="${esc(seedTitle)}">${plural(ns, 'seed')} ready</span>` : '';
   const ev = behaviorEvidence(t);
   const hold = ev?.held.length ? `<span class="pill fail rd">${esc(ev.held.join(' + '))} evaluation on hold</span>` : '';
   const smoke = ev?.smoke ? '<span class="pill rd" title="Historical render, 300 steps and negative no-op; not proof of success">default start smoke-tested</span>' : '';
@@ -280,11 +287,31 @@ const rdLine = (x, overrideSeeds = null) => {
   const ns = overrideSeeds !== null ? overrideSeeds : (x?.id ? benchSeeds(x.id) : null);
   const evidence = x?.id === 'behavior-1k' ? SEEDS?.benches?.[x.id] : null;
   const checks = Number.isFinite(evidence?.smoke_starts) ? ` · ${int(evidence.smoke_starts)} default starts smoke-tested · ${int(evidence.unheld_tasks)} tasks with a ready mode off hold` : '';
-  const sPart = ns !== null ? `, ${plural(ns, 'seed')} ready${checks}` : '';
+  const sPart = ns !== null ? `, ${plural(ns, 'seed')} ${x?.id ? 'ready' : 'reported by suites'}${checks}` : '';
   return `${int(r.task_ready)}/${int(r.tasks)} tasks ready, ${int(r.oracle_ready)}/${int(r.tasks)} oracle ready${sPart}${r.oracle_carried > 0 ? ` (${int(r.oracle_carried)} ${CARRIED})` : ''}${r.labelled < r.tasks ? ` (${int(r.tasks - r.labelled)} not labelled)` : ''}`;
 };
 const robotsLine = (rs) => (rs.length > 1 ? `${rs[0]} and ${rs.length - 1} more` : rs[0] || '');
 const nameTag = (b, sim) => (b === 'sirua-tb' ? '<span class="name-tag"><i aria-hidden="true">✦</i>task builder</span>' : sim.port ? '<span class="name-tag port"><i aria-hidden="true">✦</i>MuJoCo 4 port</span>' : '');
+
+function behaviorPanel(s, tasks = null) {
+  if (s?.id !== 'behavior-1k') return '';
+  const r = s.readiness, e = SEEDS?.benches?.[s.id];
+  if (!r?.tasks || !Number.isFinite(e?.smoke_starts)) return '';
+  const metrics = [['Task ready', `${int(r.task_ready)}/${int(r.tasks)}`],
+    ['Oracle ready', `${int(r.oracle_ready)}/${int(r.tasks)}`], ['Seed ready', int(e.seeds_ready)]];
+  const detail = tasks && groupModes(tasks);
+  const byMode = (m) => detail.filter((g) => g.rep.readiness?.modes?.[m]?.ready === true).length;
+  const examples = detail?.filter((g) => taskSeeds(g.rep) > 0).map(({ rep: t }) =>
+    `<a class="link" href="${esc(taskUrl(t._sp, t))}">${esc(shortTitle(t.title))}</a>`);
+  const both = detail && byMode('standard') + byMode('privileged') - r.task_ready;
+  return `<section class="behavior-status" id="behavior-readiness" aria-label="BEHAVIOR-1K readiness">
+    <div class="behavior-label">${detail ? 'Activity readiness' : `<a class="link" href="${esc(unifiedSuiteUrl(s.id))}">BEHAVIOR-1K ↗</a>`}</div>
+    <dl>${metrics.map(([label, count]) => `<div><dt>${label}</dt><dd>${count}</dd></div>`).join('')}</dl>
+    <p>${detail ? `${int(both)} activities are ready in both modes, ${int(byMode('standard') - both)} in Standard only and ${int(byMode('privileged') - both)} in Privileged only. ` : ''}Each activity counts once. One ready mode is enough; Standard is preferred.</p>
+    <p>${int(e.smoke_starts)} default starts passed the 300-step smoke check. ${int(e.unheld_tasks)} activities have a ready mode available for evaluation. Only a scripted success with a negative no-op check counts toward seed readiness.${examples?.length ? ` Verified: ${examples.join(', ')}.` : ''}</p>
+    ${detail ? `<p>${int(r.tasks - r.task_ready)} activities still need a ready mode. A smoke check confirms that the scene runs, not that the robot can solve the task.</p>` : ''}
+  </section>`;
+}
 
 function suiteCard(site, cov, s, o = {}) {
   const c = coverOf(cov, s.coverSp, s.id);
@@ -375,10 +402,10 @@ function suitesPage(site, cov) {
     oracle_carried: acc.oracle_carried + s.readiness.oracle_carried,
   }), { tasks: 0, labelled: 0, task_ready: 0, oracle_ready: 0, oracle_carried: 0 });
   const totalSeeds = Number.isFinite(SEEDS?.total_seeds_ready) ? SEEDS.total_seeds_ready : null;
-  $('#home-lede').textContent = `Unified pool of ${int(unified.length)} robot benchmarks (${int(totalTasks)} tasks${totalSeeds !== null ? `, ${int(totalSeeds)} seeds ready` : ''}, no train/dev/test split): Embodied First Exam tasks, CPU MuJoCo 4 ports, Newton ports, and EFE-RL's task builder. Open a suite for its tasks, and a task for its instruction, scripted-oracle video and run logs.`;
+  $('#home-lede').textContent = `Unified pool of ${int(unified.length)} robot benchmarks (${int(totalTasks)} tasks${totalSeeds !== null ? `, ${int(totalSeeds)} seeds reported by suites` : ''}, no train/dev/test split): Embodied First Exam tasks, CPU MuJoCo 4 ports, Newton ports, and EFE-RL's task builder. Open a suite for its tasks, and a task for its instruction, scripted-oracle video and run logs.`;
   headWall(site, cov);
   $('#chips').innerHTML = `<a class="chip" href="#all-suites">All suites · ${int(unified.length)}</a><a class="chip" href="${url('mj4-pool/')}">MuJoCo 4 Expansion ↗</a><a class="chip" href="#about">About</a>`;
-  $('#suites').innerHTML = `<div class="suite-group" id="all-suites">
+  $('#suites').innerHTML = `${behaviorPanel(unified.find((s) => s.id === 'behavior-1k'))}<div class="suite-group" id="all-suites">
     <h3 class="sg-head">All benchmark suites<small>${plural(unified.length, 'suite')} · ${plural(totalTasks, 'task')}${rdLine({ readiness: totalRd }, totalSeeds) ? ` · ${esc(rdLine({ readiness: totalRd }, totalSeeds))}` : ''}</small></h3>
     <p class="sg-note">All benchmarks are presented in a single unified pool without train, dev, or test partitions. Admission bar: runnable on CPU + H100/B200 compute GPUs (no RT-core dependency).</p>
     <div class="suite-grid">${unified.map((s) => suiteCard(site, cov, s)).join('')}</div></div>`;
@@ -431,6 +458,7 @@ async function suitePage(site, cov) {
       <h1 style="margin:10px 0 0;font:800 clamp(40px,5.6vw,76px)/.95 var(--display);letter-spacing:-.035em">${esc(benchName(site, id))}</h1>
       <p class="lead" style="margin:16px 0 0;font-size:18px;color:var(--ink-2)">${esc(b.blurb || '')}</p>
       <p class="desc">${nameTag(id, sim)}${h100Tag(s.h100)} ${plural(s.tasks, 'task')} of ${esc(benchName(site, id))} in the unified pool: ${esc(s.subsets.join('; '))}. Each task runs in ${modeCount.length === 1 ? `one mode, ${esc(modeCount[0][0])}` : `the modes ${esc(modeCount.map(([m]) => m).join(', '))}`}; its page shows its instruction, its facts and, where one is on record, a video and the logs of its reference run.</p>
+      ${behaviorPanel(s, tasks)}
       ${hfLink ? `<div class="link-list">${hfLink}</div>` : ''}
     </div><div>
       <div class="cover frame">${c ? `<video src="${esc(c.videoUrl)}" poster="${esc(c.imgUrl)}" muted loop${STILL ? ' controls' : ' autoplay'} playsinline preload="metadata" data-ph="${esc(benchCode(site, id))}"></video>` : placeholder(benchCode(site, id))}</div>
