@@ -117,3 +117,6 @@
 .pill.base { border-color: color-mix(in srgb, var(--priv) 55%, transparent); color: #8a3a12; }
 .pill.ok { border-color: color-mix(in srgb, #2f9e5a 50%, transparent); color: #2f7d4a; }
 .pill.fail { border-color: color-mix(in srgb, #b42318 50%, transparent); color: #b42318; }
+
+/* The counts of Dec 28 are replaced by /readiness/ */
+.behavior-status { display: none; }

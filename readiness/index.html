@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EFE-RL · What is ready</title>
+<meta name="description" content="Per task: is the task ready, has it been shown to be solvable, and how many starting scenes are ready.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%230f141a'/%3E%3Crect x='8.8' y='22.6' width='10.4' height='3' rx='1.5' fill='%23f4f6f9'/%3E%3Crect x='12.1' y='10' width='3.8' height='12' fill='%23f4f6f9'/%3E%3Cpath d='M14 10L9.2 14.8' stroke='%23f4f6f9' stroke-width='3.5'/%3E%3Ccircle cx='14' cy='21.4' r='2.8' fill='%23f4f6f9'/%3E%3Ccircle cx='14' cy='10' r='2.8' fill='%234fc1d4'/%3E%3Cpath d='M18.6 18.6L20.9 20.9L25.2 15.8' stroke='%23ff7b4f' stroke-width='2.6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/exam.css?v=bab254bf">
+<link rel="stylesheet" href="../assets/rl.css?v=20261229r1">
+<script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('rl-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+.rd{max-width:1180px;margin:0 auto;padding:clamp(28px,5vw,56px) var(--gutter,24px) 80px;color:var(--ink)}
+.rd-top{font:500 13px/1.4 var(--mono);display:flex;gap:16px;flex-wrap:wrap;margin-bottom:26px}.rd-top a{color:var(--ink-2)}
+.rd h1{margin:0;font:800 clamp(34px,5vw,54px)/1.02 var(--display);letter-spacing:-.03em}
+.rd .upd{margin:12px 0 26px;font:500 13.5px/1.5 var(--mono);color:var(--ink-2)}
+.rd table{width:100%;border-collapse:collapse;font:14.5px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+.rd th{text-align:left;font:600 12.5px/1.3 var(--mono);color:var(--ink-2);padding:10px 12px;border-bottom:1px solid var(--line-2)}
+.rd td{padding:10px 12px;border-bottom:1px solid var(--line-2);vertical-align:top}
+.rd .sum td:first-child{font:700 18px/1.3 var(--display)}.rd .sum b{white-space:nowrap;font:750 20px/1.2 var(--display)}
+.rd .sum small{display:block;color:var(--ink-2);font-size:13px;margin-top:3px}
+.scroll{overflow-x:auto}.rd dl{margin:26px 0 34px;display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;font:14.5px/1.5 var(--sans)}
+.rd dt{font-weight:700}.rd dd{margin:0;color:var(--ink-2)}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
+.ctl select,.ctl input{height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface,var(--bg));color:var(--ink);font:14px var(--sans)}.ctl input{flex:1 1 220px;max-width:360px}
+.st{display:inline-block;padding:3px 9px;border-radius:6px;font:600 12.5px/1.35 var(--sans);white-space:nowrap}
+.s-ready{background:#d9f0e0;color:#14592f}.s-being{background:#fdecc8;color:#6b4300}.s-not,.s-held{background:#e6e8ec;color:#3a414b}
+.nm{overflow-wrap:anywhere;min-width:210px}.nt{color:var(--ink-2);min-width:220px}.num{white-space:nowrap}
+@media(max-width:640px){.rd dl{grid-template-columns:1fr}.rd dd{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<main class="rd">
+<div class="rd-top"><a href="../">EFE-RL home</a><a href="../tasks/">Task catalog</a></div>
+<h1>What is ready</h1>
+<p class="upd" id="upd">Loading</p>
+<div class="scroll"><table class="sum"><thead><tr><th>Suite</th><th>Task ready</th><th>Oracle ready</th><th>Seed ready</th></tr></thead><tbody id="sum"></tbody></table></div>
+<dl id="defs"></dl>
+<div class="ctl"><select id="fs" aria-label="Suite"></select><select id="ft" aria-label="Task"></select><select id="fo" aria-label="Oracle"></select><select id="fd" aria-label="Seeds"></select><input id="q" type="search" placeholder="Search by task name" aria-label="Search by task name"><span id="n"></span></div>
+<div class="scroll"><table><thead><tr><th>Suite</th><th>Task</th><th>Task state</th><th>Oracle</th><th>Seeds ready</th><th>Seeds solved</th><th>Details</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),nf=n=>n.toLocaleString('en-US');
+const pill=s=>`<span class="st s-${s.split(' ')[0]}">${s[0].toUpperCase()+s.slice(1)}</span>`;
+const seedState=x=>x.seeds_state==='being repaired'?'being repaired':x.seeds_ready>=x.seeds_goal?'ready':x.seeds_ready?'some ready':'not ready';
+fetch('../data/readiness-tasks.json?v=dc31a872').then(r=>r.json()).then(d=>{
+ $('upd').textContent='Last updated '+new Date(d.updated).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Los_Angeles'})+' Pacific time';
+ $('sum').innerHTML=Object.entries(d.summary).map(([k,s])=>{const rest=(o,skip)=>Object.entries(o).filter(([a])=>a!==skip).map(([a,b])=>`${b} ${a}`).join(', ');
+  return `<tr><td>${k}</td><td><b>${s.task.ready||0} / ${s.tasks}</b><small>${rest(s.task,'ready')}</small></td><td><b>${s.oracle.ready||0} / ${s.tasks}</b><small>${rest(s.oracle,'ready')}</small></td><td><b>${nf(s.seeds_ready)} / ${nf(s.seeds_goal)}</b><small>${s.seeds_being_repaired?s.seeds_being_repaired+' built, waiting for the new version':''}</small></td></tr>`}).join('');
+ $('defs').innerHTML=[['Task ready','task_ready'],['Oracle ready','oracle_ready'],['Seed ready','seed_ready']].map(([a,b])=>`<dt>${a}</dt><dd>${esc(d.definitions[b])}</dd>`).join('');
+ const opt=(id,l,v)=>$(id).innerHTML=`<option value="">${l}</option>`+[...new Set(v)].map(x=>`<option>${esc(x)}</option>`).join('');
+ opt('fs','All suites',d.tasks.map(x=>x.suite));opt('ft','Task: any state',d.tasks.map(x=>x.task_state));opt('fo','Oracle: any state',d.tasks.map(x=>x.oracle_state));opt('fd','Seeds: any state',d.tasks.map(seedState));
+ const draw=()=>{const q=$('q').value.toLowerCase().replace(/[ _]+/g,' ');const r=d.tasks.filter(x=>(!$('fs').value||x.suite===$('fs').value)&&(!$('ft').value||x.task_state===$('ft').value)&&(!$('fo').value||x.oracle_state===$('fo').value)&&(!$('fd').value||seedState(x)===$('fd').value)&&x.task.toLowerCase().replace(/[ _]+/g,' ').includes(q));
+  $('n').textContent=r.length+' tasks';
+  $('rows').innerHTML=r.map(x=>`<tr><td>${x.suite}</td><td class="nm">${esc(x.task.replace(/^libero_/,'').replace(/_/g,' '))}</td><td>${pill(x.task_state)}</td><td>${pill(x.oracle_state)}</td><td class="num">${x.seeds_state==='being repaired'?`0 / ${x.seeds_goal}<br><small>${x.seeds_ready} waiting</small>`:`${x.seeds_ready} / ${x.seeds_goal}`}</td><td class="num">${x.seeds_solved}</td><td class="nt">${esc(x.note[0].toUpperCase()+x.note.slice(1))}</td></tr>`).join('')||'<tr><td colspan="7">No task matches these filters.</td></tr>'};
+ ['fs','ft','fo','fd','q'].forEach(i=>$(i).addEventListener('input',draw));draw();
+}).catch(()=>{$('upd').textContent='The data could not be loaded. Reload the page to try again.'});
+</script>
+</body>
+</html>
