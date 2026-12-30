@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T19:59:54+00:00",
+ "updated": "2026-12-30T20:15:04+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,9 +55,9 @@
     "held": 9
    },
    "oracle": {
-    "ready": 44,
+    "ready": 45,
     "not ready": 51,
-    "being checked": 5
+    "being checked": 4
    },
    "seeds_ready": 413,
    "seeds_being_repaired": 3,
@@ -3259,12 +3259,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "cook_broccolini",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 2,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved twice from the same start, independently, in 2 attempts on the present wording (one earlier attempt used an older wording); replaying the recorded commands blindly ends solved in 0 of 24 runs for one session, not made for the other; this rule was added after such numbers were known. In one session the robot fell once with empty hands and got up; in the original simulator it gets up in 12 of 12 runs. The start check keeps one accepted finding, the flat mesh of a fryer basket"
   },
   {
    "suite": "BEHAVIOR-1K",
