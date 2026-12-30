@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T05:45:07+00:00",
+ "updated": "2026-12-30T05:59:01+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -56,8 +56,8 @@
    },
    "oracle": {
     "not ready": 71,
-    "ready": 24,
-    "being checked": 5
+    "ready": 25,
+    "being checked": 4
    },
    "seeds_ready": 384,
    "seeds_being_repaired": 9,
@@ -3897,12 +3897,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "store_produce",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 6,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "BEHAVIOR-1K",
