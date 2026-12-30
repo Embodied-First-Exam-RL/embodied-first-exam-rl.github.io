@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T07:45:19+00:00",
+ "updated": "2026-12-30T07:49:21+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -50,16 +50,16 @@
    "tasks": 100,
    "task": {
     "not built": 16,
-    "ready": 66,
+    "ready": 65,
     "being checked": 6,
-    "held": 12
+    "held": 13
    },
    "oracle": {
-    "not ready": 58,
+    "not ready": 56,
     "ready": 30,
-    "being checked": 12
+    "being checked": 14
    },
-   "seeds_ready": 402,
+   "seeds_ready": 394,
    "seeds_being_repaired": 6,
    "seeds_goal": 1210
   }
@@ -3038,13 +3038,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "carrying_in_groceries",
-   "task_state": "ready",
+   "task_state": "held",
    "oracle_state": "not ready",
-   "seeds_ready": 8,
+   "seeds_ready": 0,
    "seeds_goal": 10,
-   "seeds_state": "ready",
+   "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "a small fault in the start is being repaired"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3182,12 +3182,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "clearing_food_from_table_into_fridge",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "being checked",
    "seeds_ready": 9,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3787,12 +3787,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "slicing_vegetables",
    "task_state": "being checked",
-   "oracle_state": "not ready",
+   "oracle_state": "being checked",
    "seeds_ready": 0,
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "cut pieces are being drawn"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
