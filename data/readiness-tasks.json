@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T14:11:25+00:00",
+ "updated": "2026-12-30T14:22:18+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,8 +55,8 @@
     "held": 13
    },
    "oracle": {
-    "ready": 37,
-    "not ready": 61,
+    "ready": 36,
+    "not ready": 62,
     "being checked": 2
    },
    "seeds_ready": 363,
@@ -3358,12 +3358,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "halve_an_egg",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "not ready",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved"
+   "seeds_solved": 0,
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
