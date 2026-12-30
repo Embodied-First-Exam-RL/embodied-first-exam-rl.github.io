@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T05:07:04+00:00",
+ "updated": "2026-12-30T05:12:32+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -22,14 +22,12 @@
   "RoboDojo": {
    "tasks": 42,
    "task": {
-    "ready": 38,
-    "being checked": 1,
+    "ready": 39,
     "not built": 3
    },
    "oracle": {
-    "ready": 36,
-    "not ready": 5,
-    "being checked": 1
+    "ready": 37,
+    "not ready": 5
    },
    "seeds_ready": 438,
    "seeds_being_repaired": 0,
@@ -1313,13 +1311,13 @@
   {
    "suite": "RoboDojo",
    "task": "insert_key",
-   "task_state": "being checked",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved before the physics repair; released after a last comparison with the original simulator"
+   "note": "solved; the solve still works on the repaired version"
   },
   {
    "suite": "RoboDojo",
