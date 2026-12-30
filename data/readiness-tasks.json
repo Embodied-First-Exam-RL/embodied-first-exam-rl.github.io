@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T08:08:50+00:00",
+ "updated": "2026-12-30T08:14:57+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -50,16 +50,16 @@
    "tasks": 100,
    "task": {
     "not built": 16,
-    "ready": 64,
+    "ready": 63,
     "being checked": 5,
-    "held": 15
+    "held": 16
    },
    "oracle": {
-    "not ready": 56,
+    "not ready": 55,
     "ready": 30,
-    "being checked": 14
+    "being checked": 15
    },
-   "seeds_ready": 384,
+   "seeds_ready": 380,
    "seeds_being_repaired": 3,
    "seeds_goal": 1210
   }
@@ -3253,7 +3253,7 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "food colours are being added"
+   "note": "its start does not stay at rest yet"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3446,12 +3446,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "loading_the_car",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "being checked",
    "seeds_ready": 9,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3731,13 +3731,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "set_up_a_coffee_station_in_your_kitchen",
-   "task_state": "ready",
+   "task_state": "held",
    "oracle_state": "not ready",
-   "seeds_ready": 4,
+   "seeds_ready": 0,
    "seeds_goal": 10,
-   "seeds_state": "ready",
+   "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "clear glass is being repaired in the pictures"
   },
   {
    "suite": "BEHAVIOR-1K",
