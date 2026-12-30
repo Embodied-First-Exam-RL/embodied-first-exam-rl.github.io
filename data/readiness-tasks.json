@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T02:51:22+00:00",
+ "updated": "2026-12-30T02:56:57+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -22,13 +22,13 @@
   "RoboDojo": {
    "tasks": 42,
    "task": {
-    "ready": 24,
-    "being checked": 15,
+    "ready": 30,
+    "being checked": 9,
     "not built": 3
    },
    "oracle": {
-    "ready": 22,
-    "being checked": 14,
+    "ready": 28,
+    "being checked": 8,
     "not ready": 6
    },
    "seeds_ready": 438,
@@ -1234,13 +1234,13 @@
   {
    "suite": "RoboDojo",
    "task": "fasten_screws",
-   "task_state": "being checked",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved before the physics repair; released after a last comparison with the original simulator"
+   "note": "solved; the solve still works on the repaired version"
   },
   {
    "suite": "RoboDojo",
@@ -1278,13 +1278,13 @@
   {
    "suite": "RoboDojo",
    "task": "general_pickup",
-   "task_state": "being checked",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved before the physics repair; released after a last comparison with the original simulator"
+   "note": "solved; the solve still works on the repaired version"
   },
   {
    "suite": "RoboDojo",
@@ -1344,13 +1344,13 @@
   {
    "suite": "RoboDojo",
    "task": "make_toast",
-   "task_state": "being checked",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved before the physics repair; released after a last comparison with the original simulator"
+   "note": "solved; the solve still works on the repaired version"
   },
   {
    "suite": "RoboDojo",
@@ -1366,13 +1366,13 @@
   {
    "suite": "RoboDojo",
    "task": "organize_table",
-   "task_state": "being checked",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved before the physics repair; released after a last comparison with the original simulator"
+   "note": "solved; the solve still works on the repaired version"
   },
   {
    "suite": "RoboDojo",
@@ -1476,13 +1476,13 @@
   {
    "suite": "RoboDojo",
    "task": "press_by_number",
-   "task_state": "being checked",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved before the physics repair; released after a last comparison with the original simulator"
+   "note": "solved; the solve still works on the repaired version"
   },
   {
    "suite": "RoboDojo",
@@ -1498,13 +1498,13 @@
   {
    "suite": "RoboDojo",
    "task": "put_bottles_into_dustbin",
-   "task_state": "being checked",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved before the physics repair; released after a last comparison with the original simulator"
+   "note": "solved; the solve still works on the repaired version"
   },
   {
    "suite": "RoboDojo",
