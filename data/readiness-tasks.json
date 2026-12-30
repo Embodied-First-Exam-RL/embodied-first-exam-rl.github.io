@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T23:39:07+00:00",
+ "updated": "2026-12-30T23:45:30+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -56,8 +56,8 @@
    },
    "oracle": {
     "ready": 37,
-    "not ready": 45,
-    "being checked": 18
+    "not ready": 48,
+    "being checked": 15
    },
    "seeds_ready": 451,
    "seeds_being_repaired": 3,
@@ -3259,12 +3259,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "cook_broccolini",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "not ready",
    "seeds_ready": 2,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "note": "its solves are being checked once more"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3512,12 +3512,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "moving_boxes_to_storage",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "not ready",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "note": "its solves are being checked once more"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3556,12 +3556,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "packing_meal_for_delivery",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "note": "its solves are being checked once more"
   },
   {
    "suite": "BEHAVIOR-1K",
