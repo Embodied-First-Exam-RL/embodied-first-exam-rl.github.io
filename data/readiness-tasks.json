@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T23:04:10+00:00",
+ "updated": "2026-12-30T23:26:44+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,9 +55,9 @@
     "held": 5
    },
    "oracle": {
-    "ready": 48,
+    "ready": 39,
     "not ready": 46,
-    "being checked": 6
+    "being checked": 15
    },
    "seeds_ready": 451,
    "seeds_being_repaired": 3,
@@ -3259,12 +3259,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "cook_broccolini",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 2,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved twice from the same start, independently, in 2 attempts on the present wording (one earlier attempt used an older wording); replaying the recorded commands blindly ends solved in 0 of 24 runs for one session, not made for the other; this rule was added after such numbers were known. In one session the robot fell once with empty hands and got up; in the original simulator it gets up in 12 of 12 runs. The start check keeps one accepted finding, the flat mesh of a fryer basket"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3358,12 +3358,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "halve_an_egg",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved twice from the same start, by two different models, in 4 attempts; the other two failed because the robot drove into a kitchen counter and fell; replaying the recorded commands ends solved in 10 of 24 runs for one session, not made for the other; this rule was added after such numbers were known"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3512,12 +3512,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "moving_boxes_to_storage",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved twice from the same start, independently, in 2 attempts; replaying the recorded commands blindly ends solved in 11 of 24 runs for one session, not made for the other; this rule was added after such numbers were known. In one session the box scraped a doorway, briefly dug into a loose mirror and one finger of the empty hand was bent past its stop for a single step; nothing passed through anything and nothing was gained"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3545,23 +3545,23 @@
    "suite": "BEHAVIOR-1K",
    "task": "outfit_a_basic_toolbox",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved twice from the same start, independently, in 3 attempts (the first ended at its limit of replies); no blind replay was made; accepted by the rule for two independent solves, which was added after replay numbers of other tasks were known. In both sessions a tool fell to the floor and was picked up again, and in one the toolbox itself fell once"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
    "task": "packing_meal_for_delivery",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved twice from the same start, independently, in 3 attempts; replaying the recorded commands blindly ends solved in 0 of 24 runs for one session (a burger dropped into the box lands differently each time), not made for the other; this rule was added after such numbers were known"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3710,12 +3710,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "rearranging_kitchen_furniture",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved twice from the same start, independently, in 2 attempts, on two versions of the simulator; accepted by the rule for two independent solves, which was added after replay numbers of other tasks were known. In both sessions a wrist camera brushed a piece of furniture by 1 to 1.5 mm, read by hand: nothing passed through anything and nothing was gained"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3787,12 +3787,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "slicing_vegetables",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved twice from the same start, by two different models; replaying the recorded commands blindly ends solved in 5 of 24 runs for one session and 0, 10 and 24 of 24 for the other; this rule was added after such numbers were known. In one session the held knife slid over the free edge of a cabinet panel, partly inside it, after the last cut; small cut pieces are not drawn in the pictures"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3886,12 +3886,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "store_honey",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved twice from the same start, by two different models, in 3 attempts; replaying the recorded commands blindly ends solved in 0, 0 and 1 of 24 runs for one session, not made for the other; this rule was added after such numbers were known. In one session the robot fell once and got up; in the original simulator it is upright at the end in 3 of 11 replays of that fall, just enough"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3908,12 +3908,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "storing_food",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 8,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved twice from the same start, by two different models, in 2 attempts; replaying the recorded commands blindly ends solved in 0 of 24 runs for one session, not made for the other; this rule was added after such numbers were known. In one session a finger brushed a counter by 0.9 mm without passing through it; the reading of such touches was made exact after another task had shown them"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
