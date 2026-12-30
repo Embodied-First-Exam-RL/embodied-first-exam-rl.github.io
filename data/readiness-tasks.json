@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T07:49:21+00:00",
+ "updated": "2026-12-30T07:51:44+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -50,17 +50,17 @@
    "tasks": 100,
    "task": {
     "not built": 16,
-    "ready": 65,
-    "being checked": 6,
+    "ready": 66,
+    "being checked": 5,
     "held": 13
    },
    "oracle": {
-    "not ready": 56,
+    "not ready": 57,
     "ready": 30,
-    "being checked": 14
+    "being checked": 13
    },
-   "seeds_ready": 394,
-   "seeds_being_repaired": 6,
+   "seeds_ready": 397,
+   "seeds_being_repaired": 3,
    "seeds_goal": 1210
   }
  },
@@ -3094,12 +3094,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "clean_a_patio",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "not ready",
    "seeds_ready": 8,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3764,13 +3764,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "setting_the_table",
-   "task_state": "being checked",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "last checks on the repaired version"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
