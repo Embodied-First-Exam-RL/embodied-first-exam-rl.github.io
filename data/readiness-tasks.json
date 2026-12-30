@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T23:37:41+00:00",
+ "updated": "2026-12-30T23:39:07+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,9 +55,9 @@
     "held": 5
    },
    "oracle": {
-    "ready": 39,
+    "ready": 37,
     "not ready": 45,
-    "being checked": 16
+    "being checked": 18
    },
    "seeds_ready": 451,
    "seeds_being_repaired": 3,
@@ -3083,12 +3083,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "clean_a_keyboard",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 0,
    "seeds_goal": 10,
    "seeds_state": "not ready",
-   "seeds_solved": 1,
-   "note": "solved"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3204,12 +3204,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "collecting_childrens_toys",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 3,
    "seeds_goal": 20,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved twice from the same start in separate sessions; replaying the recorded commands blindly ends solved in 0 and 5 of 24 runs; this rule was added after such numbers were known"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
