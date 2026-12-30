@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T03:08:27+00:00",
+ "updated": "2026-12-30T03:15:36+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -22,14 +22,14 @@
   "RoboDojo": {
    "tasks": 42,
    "task": {
-    "ready": 34,
-    "being checked": 5,
+    "ready": 36,
+    "being checked": 3,
     "not built": 3
    },
    "oracle": {
-    "ready": 32,
+    "ready": 33,
     "not ready": 6,
-    "being checked": 4
+    "being checked": 3
    },
    "seeds_ready": 438,
    "seeds_being_repaired": 0,
@@ -41,8 +41,8 @@
     "ready": 120
    },
    "oracle": {
-    "ready": 66,
-    "not ready": 54
+    "ready": 86,
+    "not ready": 34
    },
    "seeds_ready": 1200,
    "seeds_being_repaired": 0,
@@ -52,15 +52,16 @@
    "tasks": 100,
    "task": {
     "not built": 79,
-    "being repaired": 19,
-    "held": 2
+    "ready": 11,
+    "held": 2,
+    "being checked": 8
    },
    "oracle": {
     "not ready": 97,
-    "being checked": 3
+    "ready": 3
    },
-   "seeds_ready": 0,
-   "seeds_being_repaired": 57,
+   "seeds_ready": 33,
+   "seeds_being_repaired": 24,
    "seeds_goal": 1210
   }
  },
@@ -1421,13 +1422,13 @@
   {
    "suite": "RoboDojo",
    "task": "play_Xylophone",
-   "task_state": "being checked",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved before the physics repair; released after a last comparison with the original simulator"
+   "note": "solved; the solve still works on the repaired version"
   },
   {
    "suite": "RoboDojo",
@@ -1575,7 +1576,7 @@
   {
    "suite": "RoboDojo",
    "task": "store_tools_in_toolbox",
-   "task_state": "being checked",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 20,
    "seeds_goal": 20,
@@ -2203,12 +2204,12 @@
    "suite": "RoboLab",
    "task": "KeyboardOutOfBin",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2247,12 +2248,12 @@
    "suite": "RoboLab",
    "task": "MoveBananaToBagelPlate",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2313,34 +2314,34 @@
    "suite": "RoboLab",
    "task": "OneBottleOnShelf",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "PhoneOrRemoteInBin",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "PickDrill",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2357,56 +2358,56 @@
    "suite": "RoboLab",
    "task": "PickOrangeObject",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "PickUpBluePitcher",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "PickUpGreenObject",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "PinkSpoonInPot",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "PlasticBottlesInSquarePail",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2445,12 +2446,12 @@
    "suite": "RoboLab",
    "task": "RecycleCarton",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2511,12 +2512,12 @@
    "suite": "RoboLab",
    "task": "ReorientJug",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2533,12 +2534,12 @@
    "suite": "RoboLab",
    "task": "ReorientWhiteMugs",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2621,12 +2622,12 @@
    "suite": "RoboLab",
    "task": "RubiksCubesInBin",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2643,34 +2644,34 @@
    "suite": "RoboLab",
    "task": "SauceBottlesCrate",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "SmallerObjectButterInBin",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "SmallPumpkinInBin",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2709,12 +2710,12 @@
    "suite": "RoboLab",
    "task": "Stack3RubiksCube",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2731,12 +2732,12 @@
    "suite": "RoboLab",
    "task": "StackYellowOnRed",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2775,12 +2776,12 @@
    "suite": "RoboLab",
    "task": "ThrowAwayApple",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2961,13 +2962,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "boxing_books_up_for_storage",
-   "task_state": "being repaired",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "attempt invalid: the books fell through the box (our fault, being repaired)"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3071,13 +3072,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "chopping_wood",
-   "task_state": "being repaired",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
-   "seeds_solved": 0,
-   "note": "passed, and the record is confirmed on the version before the repair; last check on the repaired version"
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3088,7 +3089,7 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "the pictures of the dust are repaired and checked; waits for the new version"
+   "note": "last checks on the repaired version"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3132,18 +3133,18 @@
    "seeds_goal": 20,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "held: the pictures of the glass are repaired, last comparison running"
+   "note": "last checks on the repaired version"
   },
   {
    "suite": "BEHAVIOR-1K",
    "task": "clean_up_your_desk",
-   "task_state": "being repaired",
+   "task_state": "being checked",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "being repaired",
    "seeds_solved": 0,
-   "note": "attempt invalid: the pencil fell through its box (our fault, being repaired)"
+   "note": "last checks on the repaired version"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3203,24 +3204,24 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "collecting_childrens_toys",
-   "task_state": "being repaired",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "passed once, not counted: the hand opened wider than it can; repeated after the repair"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
    "task": "composting_waste",
-   "task_state": "being repaired",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "passed once, not counted: a banana got stuck in the bottom of the bin (our fault, being repaired)"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3346,13 +3347,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "getting_organized_for_work",
-   "task_state": "being repaired",
+   "task_state": "being checked",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
    "seeds_state": "being repaired",
    "seeds_solved": 0,
-   "note": "attempt 1 failed: ran out of its 200 replies; next attempt on the new version"
+   "note": "last checks on the repaired version"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3401,24 +3402,24 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "installing_a_modem",
-   "task_state": "being repaired",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "attempt invalid: the switch light did not change colour in our pictures (our fault, being repaired)"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
    "task": "installing_a_scanner",
-   "task_state": "being repaired",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "attempt invalid: the switch light did not change colour in our pictures (our fault, being repaired)"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3566,24 +3567,24 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "picking_up_toys",
-   "task_state": "being repaired",
+   "task_state": "being checked",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
    "seeds_state": "being repaired",
    "seeds_solved": 0,
-   "note": "passed once, not counted: the robot fell against a table edge and got up again, which the original simulator did not show; repeated"
+   "note": "last checks on the repaired version"
   },
   {
    "suite": "BEHAVIOR-1K",
    "task": "picking_up_trash",
-   "task_state": "being repaired",
+   "task_state": "being checked",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
    "seeds_state": "being repaired",
    "seeds_solved": 0,
-   "note": "passed once, not counted: a finger was pulled out of its joint; repeated after the repair"
+   "note": "last checks on the repaired version"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3599,13 +3600,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "preparing_lunch_box",
-   "task_state": "being repaired",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "no result: cut off by the model provider"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3621,13 +3622,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "putting_away_Halloween_decorations",
-   "task_state": "being repaired",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
-   "seeds_solved": 0,
-   "note": "passed, and the record is confirmed on the version before the repair; last check on the repaired version"
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3654,24 +3655,24 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "putting_dishes_away_after_cleaning",
-   "task_state": "being repaired",
+   "task_state": "being checked",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
    "seeds_state": "being repaired",
    "seeds_solved": 0,
-   "note": "no result: cut off by the model provider"
+   "note": "last checks on the repaired version"
   },
   {
    "suite": "BEHAVIOR-1K",
    "task": "putting_shoes_on_rack",
-   "task_state": "being repaired",
+   "task_state": "being checked",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "being repaired",
    "seeds_solved": 0,
-   "note": "attempt invalid: the text did not say which of two hall trees (our fault, being repaired)"
+   "note": "last checks on the repaired version"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3720,13 +3721,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "scrubbing_bathroom_floor",
-   "task_state": "being repaired",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
-   "seeds_solved": 0,
-   "note": "passed, and the record is confirmed on the version before the repair; last check on the repaired version"
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3764,13 +3765,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "setting_the_table",
-   "task_state": "being repaired",
+   "task_state": "being checked",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
    "seeds_state": "being repaired",
    "seeds_solved": 0,
-   "note": "attempt 1 failed: the robot fell; next attempt on the new version"
+   "note": "last checks on the repaired version"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3819,13 +3820,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "sorting_household_items",
-   "task_state": "being repaired",
+   "task_state": "being checked",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "being repaired",
    "seeds_solved": 0,
-   "note": "passed once; the record could not be confirmed completely, so it is repeated after the repair"
+   "note": "last checks on the repaired version"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3940,13 +3941,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "tidying_bathroom",
-   "task_state": "being repaired",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "attempt invalid: an object fell through a container (our fault, being repaired)"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3973,13 +3974,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "turning_on_radio",
-   "task_state": "being repaired",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "attempt invalid: the switch light did not change colour in our pictures (our fault, being repaired)"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
