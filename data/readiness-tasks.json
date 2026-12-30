@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T03:15:36+00:00",
+ "updated": "2026-12-30T03:39:14+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -41,8 +41,8 @@
     "ready": 120
    },
    "oracle": {
-    "ready": 86,
-    "not ready": 34
+    "ready": 108,
+    "not ready": 12
    },
    "seeds_ready": 1200,
    "seeds_being_repaired": 0,
@@ -52,16 +52,16 @@
    "tasks": 100,
    "task": {
     "not built": 79,
-    "ready": 11,
+    "ready": 13,
     "held": 2,
-    "being checked": 8
+    "being checked": 6
    },
    "oracle": {
     "not ready": 97,
     "ready": 3
    },
-   "seeds_ready": 33,
-   "seeds_being_repaired": 24,
+   "seeds_ready": 39,
+   "seeds_being_repaired": 18,
    "seeds_goal": 1210
   }
  },
@@ -2116,12 +2116,12 @@
    "suite": "RoboLab",
    "task": "FruitsOnPlate",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2413,34 +2413,34 @@
    "suite": "RoboLab",
    "task": "PutBowlOnShelfTop",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "PutMugsOnShelf",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "PutTwoMugsOnShelf",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2468,12 +2468,12 @@
    "suite": "RoboLab",
    "task": "RecycleCartonsVerticalCrate",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2677,34 +2677,34 @@
    "suite": "RoboLab",
    "task": "SmartphoneInBin",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "SpoonInMug",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "SpoonsInPot",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2743,34 +2743,34 @@
    "suite": "RoboLab",
    "task": "TakeMeasuringSpoonOut",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "TakeMugsOffOfShelf",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "TakeSpatulaOffShelf",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2787,12 +2787,12 @@
    "suite": "RoboLab",
    "task": "ThrowAwaySnacks",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -2831,111 +2831,111 @@
    "suite": "RoboLab",
    "task": "ToolsPickingDrill",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "ToolsPickingHammer",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "ToyInBin",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "UnstackRubiksCube",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "UtensilsInMug",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "WhiteMugInCenterOfTable",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "WhiteMugsInBin",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "WoodSpatulaToBowl",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "YellowAndWhiteObjectsInBin",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
    "task": "YogurtInBowl",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3347,13 +3347,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "getting_organized_for_work",
-   "task_state": "being checked",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "last checks on the repaired version"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3578,13 +3578,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "picking_up_trash",
-   "task_state": "being checked",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "last checks on the repaired version"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
