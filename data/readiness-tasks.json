@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T16:45:37+00:00",
+ "updated": "2026-12-30T16:49:41+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -56,8 +56,8 @@
    },
    "oracle": {
     "ready": 39,
-    "not ready": 59,
-    "being checked": 2
+    "not ready": 60,
+    "being checked": 1
    },
    "seeds_ready": 403,
    "seeds_being_repaired": 3,
@@ -3600,12 +3600,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "preparing_lunch_box",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
