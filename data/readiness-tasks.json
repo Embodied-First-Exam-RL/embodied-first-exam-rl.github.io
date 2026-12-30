@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T21:37:57+00:00",
+ "updated": "2026-12-30T21:51:42+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -49,17 +49,17 @@
   "BEHAVIOR-1K": {
    "tasks": 100,
    "task": {
-    "ready": 83,
+    "ready": 84,
     "not built": 8,
     "being checked": 3,
-    "held": 6
+    "held": 5
    },
    "oracle": {
-    "ready": 47,
+    "ready": 48,
     "not ready": 48,
-    "being checked": 5
+    "being checked": 4
    },
-   "seeds_ready": 449,
+   "seeds_ready": 451,
    "seeds_being_repaired": 3,
    "seeds_goal": 1210
   }
@@ -3159,13 +3159,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "cleaning_up_branches_and_twigs",
-   "task_state": "held",
+   "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "seeds_ready": 2,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "waits for the next version of the simulator"
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3358,12 +3358,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "halve_an_egg",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved twice from the same start, by two different models, in 4 attempts; the other two failed because the robot drove into a kitchen counter and fell; replaying the recorded commands ends solved in 10 of 24 runs for one session, not made for the other; this rule was added after such numbers were known"
   },
   {
    "suite": "BEHAVIOR-1K",
