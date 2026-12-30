@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T07:31:14+00:00",
+ "updated": "2026-12-30T07:36:09+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,9 +55,9 @@
     "held": 12
    },
    "oracle": {
-    "not ready": 61,
+    "not ready": 58,
     "ready": 29,
-    "being checked": 10
+    "being checked": 13
    },
    "seeds_ready": 398,
    "seeds_being_repaired": 6,
@@ -3171,12 +3171,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "cleaning_up_plates_and_food",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "being checked",
    "seeds_ready": 8,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3523,12 +3523,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "organizing_art_supplies",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3864,12 +3864,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "stacking_wood",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "being checked",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
