@@ -1,9 +1,9 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T00:37:29+00:00",
+ "updated": "2026-12-30T00:47:21+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
-  "oracle_ready": "At least one confirmed success shows that the task can be solved: by a model, a scripted solution or an official human demonstration.",
+  "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
   "seed_ready": "A starting scene that has passed the start check. It does not mean that this scene has been solved."
  },
  "summary": {
@@ -26,9 +26,8 @@
     "not built": 3
    },
    "oracle": {
-    "ready": 37,
-    "not ready": 4,
-    "being checked": 1
+    "being checked": 37,
+    "not ready": 5
    },
    "seeds_ready": 438,
    "seeds_being_repaired": 0,
@@ -1158,111 +1157,111 @@
    "suite": "RoboDojo",
    "task": "align_blocks",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "arrange_largest_number",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 20,
    "seeds_goal": 20,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "build_tower",
-   "task_state": "being repaired",
-   "oracle_state": "ready",
-   "seeds_ready": 10,
-   "seeds_goal": 10,
-   "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
-  },
-  {
-   "suite": "RoboDojo",
-   "task": "classify_objects",
-   "task_state": "being repaired",
-   "oracle_state": "ready",
-   "seeds_ready": 10,
-   "seeds_goal": 10,
-   "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
-  },
-  {
-   "suite": "RoboDojo",
-   "task": "classify_objects_by_language",
-   "task_state": "being repaired",
-   "oracle_state": "ready",
-   "seeds_ready": 10,
-   "seeds_goal": 10,
-   "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
-  },
-  {
-   "suite": "RoboDojo",
-   "task": "cover_blocks",
-   "task_state": "being repaired",
-   "oracle_state": "ready",
-   "seeds_ready": 6,
-   "seeds_goal": 20,
-   "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers; fewer usable starts than planned"
-  },
-  {
-   "suite": "RoboDojo",
-   "task": "deposit_coin",
-   "task_state": "being repaired",
-   "oracle_state": "ready",
-   "seeds_ready": 10,
-   "seeds_goal": 10,
-   "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
-  },
-  {
-   "suite": "RoboDojo",
-   "task": "fasten_screws",
-   "task_state": "being repaired",
-   "oracle_state": "ready",
-   "seeds_ready": 10,
-   "seeds_goal": 10,
-   "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
-  },
-  {
-   "suite": "RoboDojo",
-   "task": "fill_egg_holder",
    "task_state": "being repaired",
    "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved on the physics before the repair; needs a new solve"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
+  },
+  {
+   "suite": "RoboDojo",
+   "task": "classify_objects",
+   "task_state": "being repaired",
+   "oracle_state": "being checked",
+   "seeds_ready": 10,
+   "seeds_goal": 10,
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
+  },
+  {
+   "suite": "RoboDojo",
+   "task": "classify_objects_by_language",
+   "task_state": "being repaired",
+   "oracle_state": "being checked",
+   "seeds_ready": 10,
+   "seeds_goal": 10,
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
+  },
+  {
+   "suite": "RoboDojo",
+   "task": "cover_blocks",
+   "task_state": "being repaired",
+   "oracle_state": "being checked",
+   "seeds_ready": 6,
+   "seeds_goal": 20,
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version; fewer usable starts than planned"
+  },
+  {
+   "suite": "RoboDojo",
+   "task": "deposit_coin",
+   "task_state": "being repaired",
+   "oracle_state": "being checked",
+   "seeds_ready": 10,
+   "seeds_goal": 10,
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
+  },
+  {
+   "suite": "RoboDojo",
+   "task": "fasten_screws",
+   "task_state": "being repaired",
+   "oracle_state": "being checked",
+   "seeds_ready": 10,
+   "seeds_goal": 10,
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
+  },
+  {
+   "suite": "RoboDojo",
+   "task": "fill_egg_holder",
+   "task_state": "being repaired",
+   "oracle_state": "not ready",
+   "seeds_ready": 10,
+   "seeds_goal": 10,
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved before the physics repair, but the solve no longer works after it; needs a new solve"
   },
   {
    "suite": "RoboDojo",
    "task": "fill_pen_holder",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
@@ -1279,177 +1278,177 @@
    "suite": "RoboDojo",
    "task": "general_pickup",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "hang_mugs",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "imitate_sorting_sequence",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "insert_key",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "insert_tubes",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 20,
    "seeds_goal": 20,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "make_kong",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "make_toast",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "match_and_pick_from_conveyor",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "organize_table",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "pack_objects_into_box",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "pick_from_conveyor_by_image",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "play_stacking_toy",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "play_tic_tac_toe",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 12,
    "seeds_goal": 20,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers; fewer usable starts than planned"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version; fewer usable starts than planned"
   },
   {
    "suite": "RoboDojo",
    "task": "play_Xylophone",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "plug_in_charger",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "pour_balls_into_vase",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
@@ -1477,100 +1476,100 @@
    "suite": "RoboDojo",
    "task": "press_by_number",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "push_T",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "put_bottles_into_dustbin",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "solve_equation",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 20,
    "seeds_goal": 20,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "sort_nesting_dolls_by_size",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "stack_blocks",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "stack_blocks_by_language",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "stack_bowls",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "store_laptop_and_headphones",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 20,
    "seeds_goal": 20,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
@@ -1587,34 +1586,34 @@
    "suite": "RoboDojo",
    "task": "swap_blocks",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "swap_T",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboDojo",
    "task": "sweep_blocks",
    "task_state": "being repaired",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved; the solve is replayed after a physics repair for objects dropped into thin containers"
+   "note": "solved before the physics repair (objects dropped into thin containers); the solve is replayed on the repaired version"
   },
   {
    "suite": "RoboLab",
@@ -3352,7 +3351,7 @@
    "seeds_goal": 20,
    "seeds_state": "being repaired",
    "seeds_solved": 0,
-   "note": "attempt 1 failed; one check of our simulator is open"
+   "note": "attempt 1 failed: ran out of its 200 replies; next attempt on the new version"
   },
   {
    "suite": "BEHAVIOR-1K",
