@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T10:35:01+00:00",
+ "updated": "2026-12-30T10:40:22+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,9 +55,9 @@
     "held": 10
    },
    "oracle": {
-    "not ready": 66,
+    "not ready": 67,
     "ready": 32,
-    "being checked": 2
+    "being checked": 1
    },
    "seeds_ready": 386,
    "seeds_being_repaired": 5,
@@ -3787,12 +3787,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "slicing_vegetables",
    "task_state": "being checked",
-   "oracle_state": "being checked",
+   "oracle_state": "not ready",
    "seeds_ready": 0,
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "note": "cut pieces are being drawn"
   },
   {
    "suite": "BEHAVIOR-1K",
