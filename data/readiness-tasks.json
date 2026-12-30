@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T08:59:40+00:00",
+ "updated": "2026-12-30T09:05:39+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,8 +55,8 @@
     "held": 17
    },
    "oracle": {
-    "not ready": 59,
-    "ready": 30,
+    "not ready": 60,
+    "ready": 29,
     "being checked": 11
    },
    "seeds_ready": 370,
@@ -3204,12 +3204,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "collecting_childrens_toys",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved"
+   "seeds_solved": 0,
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
