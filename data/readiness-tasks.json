@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T19:49:50+00:00",
+ "updated": "2026-12-30T19:59:17+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,9 +55,9 @@
     "held": 9
    },
    "oracle": {
-    "ready": 43,
+    "ready": 44,
     "not ready": 52,
-    "being checked": 5
+    "being checked": 4
    },
    "seeds_ready": 413,
    "seeds_being_repaired": 3,
@@ -3055,7 +3055,7 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "the wording is being made clearer"
+   "note": "waits for the next version of the simulator"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3710,12 +3710,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "rearranging_kitchen_furniture",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved twice from the same start, independently, in 2 attempts, on two versions of the simulator; accepted by the rule for two independent solves, which was added after replay numbers of other tasks were known. In both sessions a wrist camera brushed a piece of furniture by 1 to 1.5 mm, read by hand: nothing passed through anything and nothing was gained"
   },
   {
    "suite": "BEHAVIOR-1K",
