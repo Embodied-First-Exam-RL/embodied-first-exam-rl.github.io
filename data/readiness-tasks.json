@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T18:50:01+00:00",
+ "updated": "2026-12-30T19:24:03+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -49,17 +49,17 @@
   "BEHAVIOR-1K": {
    "tasks": 100,
    "task": {
-    "ready": 75,
+    "ready": 76,
     "not built": 12,
     "being checked": 3,
-    "held": 10
+    "held": 9
    },
    "oracle": {
     "ready": 41,
-    "not ready": 54,
-    "being checked": 5
+    "not ready": 53,
+    "being checked": 6
    },
-   "seeds_ready": 403,
+   "seeds_ready": 413,
    "seeds_being_repaired": 3,
    "seeds_goal": 1210
   }
@@ -2994,13 +2994,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "bringing_paper_to_recycling",
-   "task_state": "held",
+   "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "seeds_ready": 10,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "one more check is running"
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3165,7 +3165,7 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "one more check is running"
+   "note": "waits for the next version of the simulator"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3440,7 +3440,7 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "the wording is being made clearer"
+   "note": "one more check is running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3600,12 +3600,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "preparing_lunch_box",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "being checked",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "earlier attempts were made before the repair; a new attempt is on its way"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
