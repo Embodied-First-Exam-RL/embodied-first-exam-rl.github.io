@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-30T07:39:18+00:00",
+ "updated": "2026-12-30T07:41:08+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -39,8 +39,8 @@
     "ready": 120
    },
    "oracle": {
-    "ready": 118,
-    "not ready": 2
+    "ready": 119,
+    "not ready": 1
    },
    "seeds_ready": 1200,
    "seeds_being_repaired": 0,
@@ -50,16 +50,16 @@
    "tasks": 100,
    "task": {
     "not built": 16,
-    "ready": 65,
-    "being checked": 7,
+    "ready": 66,
+    "being checked": 6,
     "held": 12
    },
    "oracle": {
-    "not ready": 58,
+    "not ready": 57,
     "ready": 30,
-    "being checked": 12
+    "being checked": 13
    },
-   "seeds_ready": 398,
+   "seeds_ready": 402,
    "seeds_being_repaired": 6,
    "seeds_goal": 1210
   }
@@ -1873,12 +1873,12 @@
    "suite": "RoboLab",
    "task": "ClearOrganicObjects",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "no solve yet"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "RoboLab",
@@ -3775,13 +3775,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "setup_a_bar_for_a_cocktail_party",
-   "task_state": "being checked",
+   "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "seeds_ready": 4,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "its pictures are being read"
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3886,12 +3886,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "store_honey",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
