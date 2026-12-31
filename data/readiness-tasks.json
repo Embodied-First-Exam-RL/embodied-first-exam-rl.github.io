@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T14:18:44+00:00",
+ "updated": "2026-12-31T14:27:59+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -3802,7 +3802,7 @@
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved, without a fall; four books pushed off the table by the open hand land deeper in the floor than allowed for at most four steps, with no hand on them, and come back at once; twice one book is pressed into another for two or three steps, at the same place in the original in at least 11 of 12 runs"
+   "note": "solved, without a fall; four books pushed off the table by the open hand land deeper in the floor than allowed for at most four steps, with no hand on them, and come back at once; twice one book is pressed into another for two or three steps: once at the same place in the original in 12 of 12 runs; the other time the hand pushes a comic off its shelf to the floor, where it lies in the original too, but within 3 cm of ours in only 7 of 12; this gained nothing, and the comic was gripped and put back later"
   },
   {
    "suite": "BEHAVIOR-1K",
