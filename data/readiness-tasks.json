@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T02:05:40+00:00",
+ "updated": "2026-12-31T02:23:58+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -51,13 +51,13 @@
    "task": {
     "ready": 81,
     "not built": 8,
-    "being checked": 2,
-    "held": 9
+    "being checked": 1,
+    "held": 10
    },
    "oracle": {
-    "ready": 30,
+    "ready": 31,
     "not ready": 47,
-    "being checked": 23
+    "being checked": 22
    },
    "seeds_ready": 429,
    "seeds_being_repaired": 3,
@@ -3578,12 +3578,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "picking_up_trash",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 3,
    "seeds_goal": 20,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3676,13 +3676,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "putting_up_Christmas_decorations_inside",
-   "task_state": "ready",
+   "task_state": "held",
    "oracle_state": "not ready",
-   "seeds_ready": 1,
+   "seeds_ready": 0,
    "seeds_goal": 10,
-   "seeds_state": "ready",
+   "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "one more check is running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3830,13 +3830,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "sorting_vegetables",
-   "task_state": "being checked",
+   "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "seeds_ready": 1,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "a finding of the check is being looked at"
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
