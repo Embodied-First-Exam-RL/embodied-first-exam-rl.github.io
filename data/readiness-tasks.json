@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T19:00:00+00:00",
+ "updated": "2026-12-31T19:02:45+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again. BEHAVIOR-1K runs on our own port of the simulator: ready there means solved in the port and checked for simulation faults; the sessions are not replayed as a whole in the original simulator.",
@@ -3450,7 +3450,7 @@
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved in our simulator; on its longest drive the original leans back and lost the camera from the toy box in 4 of 11 runs; whether to copy that lean is being decided"
+   "note": "solved in our simulator; on its longest drive the original leans back and the camera stayed in the toy box in 8 of 12 runs; whether to copy that lean is being decided"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3824,7 +3824,7 @@
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved, without a fall; the cup test holds in 19 of 19 runs of the original; on its longest drive the original leans back and things fell out of the basket in 3 of 8 runs; whether to copy that lean is being decided"
+   "note": "solved, without a fall; the cup test holds in 19 of 19 runs of the original; on its longest drive the original leans back and the basket kept its contents in 6 of 12 runs; whether to copy that lean is being decided"
   },
   {
    "suite": "BEHAVIOR-1K",
