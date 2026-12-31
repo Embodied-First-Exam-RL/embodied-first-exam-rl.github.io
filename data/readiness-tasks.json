@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T11:31:47+00:00",
+ "updated": "2026-12-31T11:34:54+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -56,8 +56,8 @@
    },
    "oracle": {
     "ready": 62,
-    "being checked": 14,
-    "not ready": 24
+    "being checked": 13,
+    "not ready": 25
    },
    "seeds_ready": 434,
    "seeds_being_repaired": 4,
@@ -3160,12 +3160,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "cleaning_up_branches_and_twigs",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "not ready",
    "seeds_ready": 2,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3561,7 +3561,7 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "its solve is being checked"
+   "note": "waits for the next version of the simulator"
   },
   {
    "suite": "BEHAVIOR-1K",
