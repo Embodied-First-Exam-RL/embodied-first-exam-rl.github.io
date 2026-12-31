@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T13:07:02+00:00",
+ "updated": "2026-12-31T13:09:18+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -49,18 +49,17 @@
   "BEHAVIOR-1K": {
    "tasks": 100,
    "task": {
-    "ready": 92,
+    "ready": 93,
     "not built": 4,
-    "being checked": 1,
     "held": 3
    },
    "oracle": {
-    "ready": 72,
+    "ready": 73,
     "not ready": 12,
-    "being checked": 16
+    "being checked": 15
    },
-   "seeds_ready": 465,
-   "seeds_being_repaired": 3,
+   "seeds_ready": 468,
+   "seeds_being_repaired": 0,
    "seeds_goal": 1210
   }
  },
@@ -3137,13 +3136,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "clean_up_your_desk",
-   "task_state": "being checked",
-   "oracle_state": "being checked",
+   "task_state": "ready",
+   "oracle_state": "ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
-   "seeds_state": "being repaired",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved, without a fall; a pencil and two pens let go into the pencil case go through its 5 mm thick floor to the desk for one or two steps and come up again; they are in the case in the original in 12, 11 and 9 of 12 runs; a tipped chair hung on the robot for the second half of the session without helping it"
   },
   {
    "suite": "BEHAVIOR-1K",
