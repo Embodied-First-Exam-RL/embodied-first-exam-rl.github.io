@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T13:59:21+00:00",
+ "updated": "2026-12-31T14:04:16+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -54,9 +54,9 @@
     "held": 2
    },
    "oracle": {
-    "ready": 80,
+    "ready": 81,
     "not ready": 11,
-    "being checked": 9
+    "being checked": 8
    },
    "seeds_ready": 478,
    "seeds_being_repaired": 0,
@@ -3533,12 +3533,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "organizing_school_stuff",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 2,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved, without a fall; a calculator, a notebook and a pencil let go into the tote land deeper than allowed for two steps each; all are in the tote in the original in 9 of 9 runs"
   },
   {
    "suite": "BEHAVIOR-1K",
