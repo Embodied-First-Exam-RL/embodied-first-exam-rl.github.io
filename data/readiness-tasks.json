@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T00:40:56+00:00",
+ "updated": "2026-12-31T00:45:51+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -49,17 +49,17 @@
   "BEHAVIOR-1K": {
    "tasks": 100,
    "task": {
-    "ready": 80,
+    "ready": 81,
     "not built": 8,
-    "being checked": 3,
+    "being checked": 2,
     "held": 9
    },
    "oracle": {
-    "ready": 34,
+    "ready": 32,
     "not ready": 50,
-    "being checked": 16
+    "being checked": 18
    },
-   "seeds_ready": 431,
+   "seeds_ready": 432,
    "seeds_being_repaired": 3,
    "seeds_goal": 1210
   }
@@ -3533,13 +3533,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "organizing_school_stuff",
-   "task_state": "being checked",
+   "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "seeds_ready": 1,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "a finding of the check is being looked at"
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3919,12 +3919,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "sweeping_garage",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3952,12 +3952,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "tidying_bedroom",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 9,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
