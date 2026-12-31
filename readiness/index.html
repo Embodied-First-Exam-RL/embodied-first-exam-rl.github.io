@@ -47,7 +47,7 @@
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),nf=n=>n.toLocaleString('en-US');
 const pill=s=>`<span class="st s-${s.split(' ')[0]}">${s[0].toUpperCase()+s.slice(1)}</span>`;
 const seedState=x=>x.seeds_state==='being repaired'?'being repaired':x.seeds_ready>=x.seeds_goal?'ready':x.seeds_ready?'some ready':'not ready';
-fetch('../data/readiness-tasks.json?v=37bd6ff8').then(r=>r.json()).then(d=>{
+fetch('../data/readiness-tasks.json?v=af323de0').then(r=>r.json()).then(d=>{
  $('upd').textContent='Last updated '+new Date(d.updated).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Los_Angeles'})+' Pacific time';
  $('sum').innerHTML=Object.entries(d.summary).map(([k,s])=>{const rest=(o,skip)=>Object.entries(o).filter(([a])=>a!==skip).map(([a,b])=>`${b} ${a}`).join(', ');
   return `<tr><td>${k}</td><td><b>${s.task.ready||0} / ${s.tasks}</b><small>${rest(s.task,'ready')}</small></td><td><b>${s.oracle.ready||0} / ${s.tasks}</b><small>${rest(s.oracle,'ready')}</small></td><td><b>${nf(s.seeds_ready)} / ${nf(s.seeds_goal)}</b><small>${s.seeds_being_repaired?s.seeds_being_repaired+' built, waiting for the new version':''}</small></td></tr>`}).join('');
