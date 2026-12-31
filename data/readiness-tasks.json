@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T09:14:10+00:00",
+ "updated": "2026-12-31T09:15:08+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -49,17 +49,17 @@
   "BEHAVIOR-1K": {
    "tasks": 100,
    "task": {
-    "ready": 79,
+    "ready": 80,
     "not built": 8,
     "being checked": 1,
-    "held": 12
+    "held": 11
    },
    "oracle": {
-    "ready": 49,
-    "not ready": 35,
+    "ready": 50,
+    "not ready": 34,
     "being checked": 16
    },
-   "seeds_ready": 422,
+   "seeds_ready": 423,
    "seeds_being_repaired": 3,
    "seeds_goal": 1210
   }
@@ -3643,13 +3643,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "putting_dirty_dishes_in_sink",
-   "task_state": "held",
-   "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "task_state": "ready",
+   "oracle_state": "ready",
+   "seeds_ready": 1,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
-   "seeds_solved": 0,
-   "note": "waits for the next version of the simulator"
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved, without a fall; a bowl is pressed into the bench deeper than allowed while the hand closes on it, still held in the same hand in the original in at least 9 of 12 runs; five more contacts go deeper than allowed for one step each"
   },
   {
    "suite": "BEHAVIOR-1K",
