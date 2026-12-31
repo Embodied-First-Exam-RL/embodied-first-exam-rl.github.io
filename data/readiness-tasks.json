@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T10:40:01+00:00",
+ "updated": "2026-12-31T10:40:41+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,9 +55,9 @@
     "held": 10
    },
    "oracle": {
-    "ready": 55,
+    "ready": 57,
     "not ready": 28,
-    "being checked": 17
+    "being checked": 15
    },
    "seeds_ready": 425,
    "seeds_being_repaired": 6,
@@ -2973,12 +2973,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "boxing_food_after_dinner",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved, with two falls from which the robot got up; a plate dropped into the sink, food pressed into its box while held and the box pressed along the refrigerator go deeper than allowed, at the same place in the original in at least 9 of 9 runs; a food container pressed on the counter while held then slides 6 cm further than in the original, 5 percent of its way, and is later carried normally"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3149,12 +3149,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "clean_your_rusty_garden_tools",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 4,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved, without a fall; steel wool is pressed into the tools deeper than allowed while both are held for scrubbing, both still in the hands in the original in 12 of 12 and 10 of 10 runs"
   },
   {
    "suite": "BEHAVIOR-1K",
