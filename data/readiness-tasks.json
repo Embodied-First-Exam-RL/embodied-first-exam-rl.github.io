@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T07:30:58+00:00",
+ "updated": "2026-12-31T07:31:52+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,9 +55,9 @@
     "held": 12
    },
    "oracle": {
-    "ready": 40,
+    "ready": 42,
     "not ready": 41,
-    "being checked": 19
+    "being checked": 17
    },
    "seeds_ready": 422,
    "seeds_being_repaired": 3,
@@ -3292,12 +3292,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "cook_hot_dogs",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 2,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved, with one fall from which the robot got up; one hot dog dropped on the oven rack goes deeper than allowed for two steps, same result in the original in 9 of 11 runs; blind replays end solved in 0 of 24 runs"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3358,12 +3358,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "halve_an_egg",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved; two contacts go deeper than allowed for one step each, as also happen in the original; blind replays from the critical second end solved in 10 of 24 runs"
   },
   {
    "suite": "BEHAVIOR-1K",
