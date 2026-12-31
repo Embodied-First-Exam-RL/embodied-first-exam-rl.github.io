@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T11:01:12+00:00",
+ "updated": "2026-12-31T11:02:03+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -49,9 +49,9 @@
   "BEHAVIOR-1K": {
    "tasks": 100,
    "task": {
-    "ready": 83,
+    "ready": 84,
     "not built": 5,
-    "being checked": 3,
+    "being checked": 2,
     "held": 9
    },
    "oracle": {
@@ -59,8 +59,8 @@
     "not ready": 26,
     "being checked": 15
    },
-   "seeds_ready": 427,
-   "seeds_being_repaired": 5,
+   "seeds_ready": 428,
+   "seeds_being_repaired": 4,
    "seeds_goal": 1210
   }
  },
@@ -3852,13 +3852,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "spraying_fruit_trees",
-   "task_state": "being checked",
+   "task_state": "ready",
    "oracle_state": "not ready",
    "seeds_ready": 1,
    "seeds_goal": 20,
-   "seeds_state": "being repaired",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "new; first attempts are running, the physics check of its start is not finished"
+   "note": "not solved yet; new, first attempts are on their way"
   },
   {
    "suite": "BEHAVIOR-1K",
