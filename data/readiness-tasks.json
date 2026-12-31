@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T11:36:48+00:00",
+ "updated": "2026-12-31T11:39:00+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -49,17 +49,17 @@
   "BEHAVIOR-1K": {
    "tasks": 100,
    "task": {
-    "ready": 86,
+    "ready": 91,
     "not built": 4,
     "being checked": 2,
-    "held": 8
+    "held": 3
    },
    "oracle": {
     "ready": 63,
-    "being checked": 13,
-    "not ready": 24
+    "being checked": 14,
+    "not ready": 23
    },
-   "seeds_ready": 434,
+   "seeds_ready": 464,
    "seeds_being_repaired": 4,
    "seeds_goal": 1210
   }
@@ -3258,13 +3258,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "cook_broccolini",
-   "task_state": "held",
+   "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "seeds_ready": 2,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "waits for the next version of the simulator"
+   "note": "its solves are being checked once more"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3335,11 +3335,11 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "freeze_pies",
-   "task_state": "held",
+   "task_state": "ready",
    "oracle_state": "being checked",
-   "seeds_ready": 0,
+   "seeds_ready": 2,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
    "note": "solved once, last checks running"
   },
@@ -3434,13 +3434,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "laying_tile_floors",
-   "task_state": "held",
+   "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "seeds_ready": 1,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "waits for the next version of the simulator"
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3524,7 +3524,7 @@
    "task": "organizing_art_supplies",
    "task_state": "ready",
    "oracle_state": "ready",
-   "seeds_ready": 1,
+   "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
@@ -3555,11 +3555,11 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "packing_meal_for_delivery",
-   "task_state": "held",
+   "task_state": "ready",
    "oracle_state": "being checked",
-   "seeds_ready": 0,
+   "seeds_ready": 3,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
    "note": "solved once, last checks running"
   },
@@ -3645,7 +3645,7 @@
    "task": "putting_dirty_dishes_in_sink",
    "task_state": "ready",
    "oracle_state": "ready",
-   "seeds_ready": 1,
+   "seeds_ready": 10,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
@@ -3655,12 +3655,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "putting_dishes_away_after_cleaning",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "being checked",
    "seeds_ready": 3,
    "seeds_goal": 20,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "earlier attempts were made before the repair; a new attempt is on its way"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3775,13 +3775,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "setup_a_bar_for_a_cocktail_party",
-   "task_state": "held",
+   "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "seeds_ready": 4,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "waits for the next version of the simulator"
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
