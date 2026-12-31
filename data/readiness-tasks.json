@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T11:04:54+00:00",
+ "updated": "2026-12-31T11:06:13+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -49,17 +49,17 @@
   "BEHAVIOR-1K": {
    "tasks": 100,
    "task": {
-    "ready": 85,
+    "ready": 86,
     "not built": 5,
     "being checked": 1,
-    "held": 9
+    "held": 8
    },
    "oracle": {
-    "ready": 59,
+    "ready": 60,
     "not ready": 26,
-    "being checked": 15
+    "being checked": 14
    },
-   "seeds_ready": 429,
+   "seeds_ready": 434,
    "seeds_being_repaired": 3,
    "seeds_goal": 1210
   }
@@ -4017,13 +4017,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "wash_a_baseball_cap",
-   "task_state": "held",
-   "oracle_state": "being checked",
-   "seeds_ready": 0,
+   "task_state": "ready",
+   "oracle_state": "ready",
+   "seeds_ready": 5,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved, without a fall; no contact deeper than allowed in the whole session"
   },
   {
    "suite": "BEHAVIOR-1K",
