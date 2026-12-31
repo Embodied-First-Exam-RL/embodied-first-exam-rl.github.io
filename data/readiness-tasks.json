@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T15:51:54+00:00",
+ "updated": "2026-12-31T15:56:50+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -3681,7 +3681,7 @@
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved, without a fall; the hand presses two candy canes into their basket and pushes the tree against a gift box deeper than allowed for a few steps, with the same result in the original in at least 10 of 10 runs; a gift box is pressed half into the floor for one step, which is being compared with the original as well; the candy canes lie up to 0.22 mm and 0.24 degrees from the stored start"
+   "note": "solved, without a fall; the hand presses two candy canes into their basket and pushes the tree against a gift box deeper than allowed for a few steps, with the same result in the original in at least 10 of 10 runs; a gift box is pressed half into the floor for one step, where the original knocks it 33 to 62 cm away instead, nearer to its goal than ours in 9 of 9 runs, so nothing was gained; the tree leans by about 30 degrees at the end; the candy canes lie up to 0.22 mm and 0.24 degrees from the stored start"
   },
   {
    "suite": "BEHAVIOR-1K",
