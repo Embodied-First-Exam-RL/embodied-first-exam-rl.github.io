@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T19:49:49+00:00",
+ "updated": "2026-12-31T23:41:20+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again. BEHAVIOR-1K runs on our own port of the simulator: ready there means solved in the port and checked for simulation faults; the sessions are not replayed as a whole in the original simulator.",
@@ -49,16 +49,16 @@
   "BEHAVIOR-1K": {
    "tasks": 100,
    "task": {
-    "ready": 94,
-    "not built": 4,
-    "held": 2
+    "ready": 96,
+    "not built": 3,
+    "held": 1
    },
    "oracle": {
-    "ready": 90,
-    "not ready": 9,
+    "ready": 91,
+    "not ready": 8,
     "being checked": 1
    },
-   "seeds_ready": 478,
+   "seeds_ready": 480,
    "seeds_being_repaired": 0,
    "seeds_goal": 1210
   }
@@ -3021,7 +3021,7 @@
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "solved in our simulator, not confirmed: the robot fell once, and in the original it gets up from there in only 5 of 10 runs"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3032,18 +3032,18 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "needs loose substances in a container"
+   "note": "closed for now: more than a hundred loose pieces make the simulator 100 to 500 times slower as soon as anything moves them"
   },
   {
    "suite": "BEHAVIOR-1K",
    "task": "carrying_in_groceries",
-   "task_state": "held",
-   "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "task_state": "ready",
+   "oracle_state": "being checked",
+   "seeds_ready": 1,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "a small fault in the start is being repaired"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3252,7 +3252,7 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "its start does not stay at rest yet"
+   "note": "the slices do not lie still in our simulator yet"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3279,13 +3279,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "cook_cabbage",
-   "task_state": "not built",
-   "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "task_state": "ready",
+   "oracle_state": "ready",
+   "seeds_ready": 1,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
-   "seeds_solved": 0,
-   "note": "needs loose substances in a container"
+   "seeds_state": "ready",
+   "seeds_solved": 1,
+   "note": "solved, with one fall from which the robot got up with both hands full; the knife goes 18 mm into a cut chili half and dices it in the air, where the original dices it at once on the counter, in 12 of 12 runs; that half never reaches the pan; a cabbage half pushed 10 cm by the robot is then gripped in the original too, in 9 of 9 runs"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3329,7 +3329,7 @@
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "solved once, but the original did not confirm one moment; rests until the next version"
+   "note": "solved in our simulator, not confirmed: on a fast backward drive the original robot bows and fruit falls out of its box; played again on the next version, whose robot does the same"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3483,7 +3483,7 @@
    "seeds_goal": 20,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "needs loose kernels and popping"
+   "note": "closed for now: more than a hundred loose pieces make the simulator 100 to 500 times slower as soon as anything moves them"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3494,7 +3494,7 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "needs a recipe that makes a new object"
+   "note": "closed for now: more than a hundred loose pieces make the simulator 100 to 500 times slower as soon as anything moves them"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3830,12 +3830,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "sorting_vegetables",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "not ready",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "note": "solved once in our simulator, not counted: on a fast forward drive the original robot leans back and empties the basket in 11 of 11 runs; played again on the next version, whose robot does the same"
   },
   {
    "suite": "BEHAVIOR-1K",
