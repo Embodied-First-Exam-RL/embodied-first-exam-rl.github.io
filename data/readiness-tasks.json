@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T16:17:59+00:00",
+ "updated": "2026-12-31T16:23:25+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -54,8 +54,8 @@
     "held": 2
    },
    "oracle": {
-    "ready": 87,
-    "not ready": 12,
+    "ready": 86,
+    "not ready": 13,
     "being checked": 1
    },
    "seeds_ready": 478,
@@ -3555,12 +3555,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "packing_meal_for_delivery",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved, without a fall; hamburgers let go into their paper bags press into them deeper than allowed for up to five steps, once while the bag topples to the floor; they are still in their bags in the original in at least 10 of 12 runs"
+   "seeds_solved": 0,
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
