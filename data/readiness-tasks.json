@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T12:51:42+00:00",
+ "updated": "2026-12-31T12:52:41+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -3055,7 +3055,7 @@
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 1,
-   "note": "solved, with one fall from which the robot got up; during that fall the held wheelbarrow goes up to 108 mm into the 5 mm thick glass of a moving sliding door for 55 steps, and briefly again after it; it is in the same hand in the original after the fall in 10 of 10 runs; whether it is on the same side of the glass there is being checked"
+   "note": "solved, with one fall from which the robot got up; during that fall the tip of the held wheelbarrow goes up to 108 mm into the 5 mm thick glass of a moving sliding door for 55 steps and comes back on the same side, and briefly again after the fall; in the original it touches the glass by at most 20 mm for single steps, and is in the same hand on the same side in 10 of 10 runs"
   },
   {
    "suite": "BEHAVIOR-1K",
