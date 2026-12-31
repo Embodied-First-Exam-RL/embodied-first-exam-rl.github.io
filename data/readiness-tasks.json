@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T15:35:39+00:00",
+ "updated": "2026-12-31T15:42:59+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -54,8 +54,8 @@
     "held": 2
    },
    "oracle": {
-    "ready": 84,
-    "not ready": 12,
+    "ready": 83,
+    "not ready": 13,
     "being checked": 4
    },
    "seeds_ready": 478,
@@ -3819,12 +3819,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "sorting_household_items",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "not ready",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved, with two falls from which the robot got up; the toothpaste is dropped on the sink 40 to 48 mm from where it lands in the original; the hand once pressed the napkins deep into the sink for two steps, which brought them no nearer to the shelf, and they were gripped and placed later; the box set, cup and detergent end at the same places in the original in at least 11 of 12 runs"
+   "seeds_solved": 0,
+   "note": "earlier attempts were made before the repair; a new attempt is on its way"
   },
   {
    "suite": "BEHAVIOR-1K",
