@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T00:45:51+00:00",
+ "updated": "2026-12-31T01:01:43+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -56,10 +56,10 @@
    },
    "oracle": {
     "ready": 32,
-    "not ready": 50,
-    "being checked": 18
+    "not ready": 49,
+    "being checked": 19
    },
-   "seeds_ready": 432,
+   "seeds_ready": 428,
    "seeds_being_repaired": 3,
    "seeds_goal": 1210
   }
@@ -3304,7 +3304,7 @@
    "task": "dispose_of_batteries",
    "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 9,
+   "seeds_ready": 2,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
@@ -3381,7 +3381,7 @@
    "task": "hiding_Easter_eggs",
    "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 2,
+   "seeds_ready": 5,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
@@ -3512,12 +3512,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "moving_boxes_to_storage",
    "task_state": "ready",
-   "oracle_state": "not ready",
+   "oracle_state": "being checked",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "its solves are being checked once more"
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
