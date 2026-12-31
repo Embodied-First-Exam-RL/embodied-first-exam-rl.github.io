@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T02:02:18+00:00",
+ "updated": "2026-12-31T02:05:40+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again.",
@@ -55,11 +55,11 @@
     "held": 9
    },
    "oracle": {
-    "ready": 29,
+    "ready": 30,
     "not ready": 47,
-    "being checked": 24
+    "being checked": 23
    },
-   "seeds_ready": 428,
+   "seeds_ready": 429,
    "seeds_being_repaired": 3,
    "seeds_goal": 1210
   }
@@ -3512,12 +3512,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "moving_boxes_to_storage",
    "task_state": "ready",
-   "oracle_state": "being checked",
+   "oracle_state": "ready",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 0,
-   "note": "solved once, last checks running"
+   "seeds_solved": 1,
+   "note": "solved twice from the same start, independently, by two different models, in 2 attempts; in one solve the carried box bumps a coffee table deeper than in the original, same result there in 11 of 11 runs; in the other the robot leaned 43 degrees once and recovered; replaying one of them ended solved in 11 of 24 runs; this rule was added after such numbers were known"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3528,7 +3528,7 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "a fault of the simulator is being repaired"
+   "note": "one more check is running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3561,7 +3561,7 @@
    "seeds_goal": 10,
    "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "waits for the next version of the simulator"
+   "note": "one more check is running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3775,13 +3775,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "setup_a_bar_for_a_cocktail_party",
-   "task_state": "ready",
+   "task_state": "held",
    "oracle_state": "not ready",
-   "seeds_ready": 4,
+   "seeds_ready": 0,
    "seeds_goal": 10,
-   "seeds_state": "ready",
+   "seeds_state": "not ready",
    "seeds_solved": 0,
-   "note": "not solved yet"
+   "note": "one more check is running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -4017,13 +4017,13 @@
   {
    "suite": "BEHAVIOR-1K",
    "task": "wash_a_baseball_cap",
-   "task_state": "held",
+   "task_state": "ready",
    "oracle_state": "not ready",
-   "seeds_ready": 0,
+   "seeds_ready": 5,
    "seeds_goal": 10,
-   "seeds_state": "not ready",
+   "seeds_state": "ready",
    "seeds_solved": 0,
-   "note": "waits for the next version of the simulator"
+   "note": "not solved yet"
   },
   {
    "suite": "BEHAVIOR-1K",
