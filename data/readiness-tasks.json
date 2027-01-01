@@ -1,6 +1,6 @@
 {
  "version": "2026-12-29a",
- "updated": "2026-12-31T23:54:30+00:00",
+ "updated": "2027-01-01T16:24:51+00:00",
  "definitions": {
   "task_ready": "The task runs on its final version and has passed all checks.",
   "oracle_ready": "At least one success, confirmed on the final version of the task, shows that it can be solved: by a model, a scripted solution or an official human demonstration. A success from before a repair counts as being checked until it is confirmed again. BEHAVIOR-1K runs on our own port of the simulator: ready there means solved in the port and checked for simulation faults; the sessions are not replayed as a whole in the original simulator.",
@@ -54,8 +54,9 @@
     "held": 1
    },
    "oracle": {
-    "ready": 92,
-    "not ready": 8
+    "ready": 88,
+    "not ready": 8,
+    "being checked": 4
    },
    "seeds_ready": 480,
    "seeds_being_repaired": 0,
@@ -3136,12 +3137,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "clean_up_your_desk",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved, without a fall; a pencil and two pens let go into the pencil case go through its 5 mm thick floor to the desk for one or two steps and come up again; they are in the case in the original in 12, 11 and 9 of 12 runs; a tipped chair hung on the robot for the second half of the session without helping it"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3356,12 +3357,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "halve_an_egg",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 1,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved; two contacts go deeper than allowed for one step each, as also happen in the original; blind replays from the critical second end solved in 10 of 24 runs"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3532,12 +3533,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "organizing_school_stuff",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 2,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved, without a fall; a calculator, a notebook and a pencil let go into the tote land deeper than allowed for two steps each; all are in the tote in the original in 9 of 9 runs"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
@@ -3598,12 +3599,12 @@
    "suite": "BEHAVIOR-1K",
    "task": "preparing_lunch_box",
    "task_state": "ready",
-   "oracle_state": "ready",
+   "oracle_state": "being checked",
    "seeds_ready": 3,
    "seeds_goal": 10,
    "seeds_state": "ready",
-   "seeds_solved": 1,
-   "note": "solved, without a fall; the closed hand presses a cookie into the cutting board deeper than allowed for four and two steps, which brings it no nearer to the box; it is gripped and packed properly later"
+   "seeds_solved": 0,
+   "note": "solved once, last checks running"
   },
   {
    "suite": "BEHAVIOR-1K",
